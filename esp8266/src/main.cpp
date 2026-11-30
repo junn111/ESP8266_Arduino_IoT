@@ -3,7 +3,7 @@
 #include <ESP8266WebServer.h> // HTTP 웹 서버 구성 및 요청 처리
 #include <LittleFS.h> // 내부 플래시 메모리의 파일 읽기 및 관리
 #include <ArduinoJson.h> // JSON 데이터 분석 및 생성
-#include <EEPROM.h> // EEPROM 읽기 및 쓰기
+#include <EEPROM.h> // EEPROM 데이터 저장 및 읽기 기능 사용
 
 // 웹 서버 설정
 ESP8266WebServer server(80);
@@ -98,10 +98,63 @@ void handleWiFiSettings() {
 
 }
 
+void saveWiFiSettings() {
+  if (sta_ssid.length() > 32 || sta_password.length() > 63) {
+    Serial.println("SSID 또는 비밀번호의 최대 길이를 초과했습니다.");
+    return;
+  }
+
+  EEPROM.write(0, sta_ssid.length()); // SSID 길이 저장
+  EEPROM.write(33, sta_password.length()); // 비밀번호 길이 저장
+
+  for(int i = 0; i < sta_ssid.length(); i++) {
+    EEPROM.write(i + 1, sta_ssid[i]); // SSID 문자 저장
+  }
+
+  for(int j = 0; j < sta_password.length(); j++) {
+    EEPROM.write(j + 34, sta_password[j]); // password 문자 저장
+  }
+
+  if (EEPROM.commit()) {
+    Serial.println("Wi-Fi 설정 정보가 EEPROM에 저장되었습니다.");
+  } else {
+    Serial.println("EEPROM 저장 실패");
+  }
+}
+
+// EEPROM에 저장된 Wi-Fi 연결 정보 복원
+void loadWiFiSettings() {
+  int ssidLength = EEPROM.read(0); // SSID 문자열 길이 읽기
+  int passwordLength = EEPROM.read(33); // 비밀번호 문자열 길이 읽기
+
+  // SSID 및 비밀번호 길이 유효성 검사
+  if (ssidLength <= 0 || ssidLength > 32) {
+    return; // SSID 길이가 유효하지 않으면 함수 종료
+  }
+  else if (passwordLength > 63) {
+    return; // 비밀번호 길이가 유효하지 않으면 함수 종료
+  }
+
+  // SSID 문자열 복원
+  sta_ssid = ""; // 기존 SSID 초기화
+  for (int l = 1; l <= ssidLength; l++) {
+    sta_ssid += (char)EEPROM.read(l); // 1번지부터 문자를 읽어 SSID에 추가
+  }
+
+  // 비밀번호 문자열 복원
+  sta_password = ""; // 기존 비밀번호 초기화
+  for (int p = 34; p <= passwordLength + 33; p++) {
+    sta_password += (char)EEPROM.read(p); // 34번지부터 문자를 읽어 비밀번호에 추가
+  }
+}
+
+
 void setup() {
 
   Serial.begin(9600);
   LittleFS.begin(); // LittleFS 초기화
+
+  EEPROM.begin(256); // EEPROM 초기화
 
    // ESP8266 자체 Wi-Fi 생성
   WiFi.mode(WIFI_AP_STA);
