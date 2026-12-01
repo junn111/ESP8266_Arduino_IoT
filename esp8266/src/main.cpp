@@ -21,27 +21,65 @@ String sta_password = "";
 String sta_ssid = "";
 
 bool wifiConfigChanged = false; // Wi-Fi 설정 변경 여부 확인 변수
+bool wifiSavePending = false; // Wi-Fi 연결 정보의 EEPROM 저장 필요 여부 확인 변수
 unsigned long lastWiFiAttempt = 0; // 마지막 Wi-Fi 연결 시도 시간 저장
 
- // Wi-Fi 설정 
-void handleWiFi()
+// 메인 웹페이지 제공
+void handleRoot()
 {
-  File file = LittleFS.open("/wifi.html", "r"); // LittleFS에서 Wi-Fi 설정 페이지 파일 열기
+  File file = LittleFS.open("/index.html", "r"); // LittleFS에서 메인 웹페이지 파일 열기
 
    // 파일이 존재하지 않으면 404 오류 응답 전송
   if (!file) {
-    server.send(404, "text/plain; charset=utf-8", "Wi-Fi 설정 페이지를 찾을 수 없습니다.");
+    server.send(404, "text/plain; charset=utf-8", "메인 웹페이지를 찾을 수 없습니다.");
     return;
   }
 
-  server.streamFile(file, "text/html; charset=utf-8"); // Wi-Fi 설정 페이지 전송
+  server.streamFile(file, "text/html; charset=utf-8"); // 메인 웹페이지 전송
   file.close();
+}
+
+// JavaScript 파일 제공
+void handleScript()
+{
+  File file = LittleFS.open("/script.js", "r"); // LittleFS에서 JavaScript 파일 열기
+
+   // 파일이 존재하지 않으면 404 오류 응답 전송
+  if (!file) {
+    server.send(404, "text/plain; charset=utf-8", "JavaScript 파일을 찾을 수 없습니다.");
+    return;
+  }
+
+  server.streamFile(file, "application/javascript; charset=utf-8"); // JavaScript 파일 전송
+  file.close();
+}
+
+// 온습도 데이터 전송
+void handleTemperature() {
+  String json = "{\"temperature\":" + String(temperature) +
+                ",\"humidity\":" + String(humidity) + "}";
+
+  server.send(200, "application/json", json); // 온습도 데이터 JSON 형식으로 전송
+}
+
+// LED 밝기 제어
+void handleLED() {
+  if (server.hasArg("value")) {
+    int brightness = server.arg("value").toInt(); // LED 밝기 값 수신
+    brightness = constrain(brightness, 0, 255); // LED 밝기 범위 제한
+
+    Serial.println(brightness); // Arduino로 LED 밝기 값 전송
+
+    server.send(200, "text/plain; charset=utf-8", "LED 밝기 설정 완료");
+  } else {
+    server.send(400, "text/plain; charset=utf-8", "잘못된 요청");
+  }
 }
 
 // Wi-Fi 연결 상태 확인
 bool isWiFiConnected() {
   return WiFi.status() == WL_CONNECTED;
-  
+
 }
 
  // Wi-Fi 연결 상태 확인 및 JSON 형식으로 응답 전송
@@ -93,6 +131,8 @@ void handleWiFiSettings() {
   sta_password = doc["password"].as<String>();
 
   wifiConfigChanged = true; // Wi-Fi 설정 변경 여부 표시
+
+  wifiSavePending = true; // Wi-Fi 연결 정보의 EEPROM 저장 필요 여부 확인 변수
 
   server.send(200, "application/json; charset=utf-8", "{\"message\": \"Wi-Fi 설정 정보가 접수되었습니다.\"}");
 
@@ -154,20 +194,30 @@ void setup() {
   Serial.begin(9600);
   LittleFS.begin(); // LittleFS 초기화
 
+  Serial.println("LittleFS initialized"); // LittleFS 초기화 메시지 출력
+
+
   EEPROM.begin(256); // EEPROM 초기화
+
+  loadWiFiSettings();
+
+  Serial.println("Loaded Wi-Fi settings from EEPROM: SSID = " + sta_ssid);
+
+  if(!sta_ssid.isEmpty()) {
+    wifiConfigChanged = true; // Wi-Fi 설정 변경 여부 표시
+  }
 
    // ESP8266 자체 Wi-Fi 생성
   WiFi.mode(WIFI_AP_STA);
   WiFi.softAP(ssid, password); // Wi-Fi AP 모드 활성화 및 SSID, 비밀번호 설정
-/*
+
    // 웹페이지 주소 설정
   server.on("/", handleRoot); // 루트 경로 접속 시 handleRoot() 함수 호출
+  server.on("/script.js", handleScript); // JavaScript 파일 요청 처리
   server.on("/temperature", handleTemperature); // 온습도 데이터 전송 요청 처리
-  server.on("/led", handleLED); // LED 밝기 제어 요청 처리  
+  server.on("/led", handleLED); // LED 밝기 제어 요청 처리
 
-     Wi-Fi 연결 및 자동 재연결 기능 검증을 위한 임시 주석 처리
-   */
-  server.on("/wifi", handleWiFi); // Wi-Fi 설정 페이지 접속 처리
+  server.on("/wifi", handleRoot); // 기존 Wi-Fi 페이지 주소에서도 통합 웹페이지 제공
   server.on("/wifi_status", handleWiFiStatus); // Wi-Fi 연결 상태 확인 요청 처리
 
   server.on("/api/wifi", HTTP_POST, handleWiFiSettings); // Wi-Fi 설정 정보 수신 처리
@@ -188,7 +238,6 @@ void loop() {
     WiFi.begin(sta_ssid.c_str(), sta_password.c_str()); // 새로운 Wi-Fi 연결 시도
     wifiConfigChanged = false; // 설정 변경 여부 초기화
     lastWiFiAttempt = millis(); // 마지막 연결 시도 시간 갱신
-
   }
 
    // 마지막 연결 시도 후 10초 경과 및 Wi-Fi 미연결 시 재연결
@@ -197,7 +246,11 @@ void loop() {
 
     lastWiFiAttempt = millis(); // 마지막 연결 시도 시간 갱신
   }
-  
+
+  if (isWiFiConnected() && wifiSavePending) {
+    saveWiFiSettings(); // Wi-Fi 연결 정보 EEPROM 저장
+    wifiSavePending = false; // EEPROM 저장 함수 반복 호출 방지
+  }
 
   // Arduino에서 전송한 DHT22 온습도 데이터 수신
   if (Serial.available() > 0) {
@@ -212,5 +265,3 @@ void loop() {
     }
   }
 }
-
-
