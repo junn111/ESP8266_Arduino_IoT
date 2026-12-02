@@ -401,30 +401,57 @@ ESP8266 Wi-Fi 통신 성공
 
 **온습도 모니터링 페이지 (index.html)**
 
+<table>
+<tr>
+<td width="40%" valign="top">
+
 - 온도(°C), 습도(%) 및 LED 밝기 표시 영역 구성
+
 - LED 밝기 조절을 위한 슬라이더 및 숫자 입력칸 구성
+
 - LED 밝기 조절 범위를 0~255로 설정
+
 - LED 밝기를 1 또는 10 단위로 증가·감소시키는 미세 조절 버튼 구성
+
 - LED 밝기 설정값을 적용하기 위한 설정 버튼 구성
 
-<br>
+</td>
+<td width="60%" valign="top">
 
 <img src="images/15.PNG" alt="모니터링 페이지" width="600">
+
+</td>
+</tr>
+</table>
 
 <br>
 
 **Wi-Fi 설정 페이지 (wifi.html)**
 
+<table>
+<tr>
+<td width="40%" valign="top">
+
 - 외부 공유기 연결을 위한 SSID 및 비밀번호 입력칸 구성
+
 - 비밀번호 입력 시 입력 문자가 노출되지 않도록 password 속성 적용
+
 - Wi-Fi 설정 정보 제출을 위한 폼 및 설정 버튼 구성
+
 - Wi-Fi 연결 상태, 연결된 공유기의 SSID 및 IP 주소 표시 영역 구성
+
 - Wi-Fi 설정 결과 및 오류 메시지 표시 영역 구성
+
 - 온습도 모니터링 페이지로 이동하기 위한 링크 구성
 
-<br>
+</td>
+<td width="60%" valign="top">
 
 <img src="images/14.PNG" alt="설정 페이지" width="600">
+
+</td>
+</tr>
+</table>
 
 <br>
 
