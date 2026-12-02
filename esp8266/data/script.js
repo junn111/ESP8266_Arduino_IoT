@@ -39,6 +39,8 @@
 
         ledButton.addEventListener('click', function() { // LED 밝기 설정 버튼 클릭 시 실행되는 이벤트 리스너
            
+            console.log('LED 밝기 설정 버튼 클릭됨, 입력 값:', ledInput.value); // 입력 값을 콘솔에 출력
+
             if (ledInput.value < 0) { // 입력 값이 0보다 작은 경우
                 ledInput.value = 0; // 입력 값을 0으로 설정
             } else if (ledInput.value > 255) { // 입력 값이 255보다 큰 경우
