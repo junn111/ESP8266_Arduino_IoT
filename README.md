@@ -393,7 +393,7 @@ ESP8266 Wi-Fi 통신 성공
 
 ---
 
-## 7. 웹 브라우저 UI 및 기능 구현
+## 7. ESP8266 웹 서버 및 웹페이지 구현
 
 ### 7.1. HTML 기반 웹페이지 UI 구성
 
@@ -444,29 +444,527 @@ JSON 데이터 분석, SSID 및 비밀번호 추출, JSON 응답 생성 기능�
 
 <br>
 
-### 7.2. ESP8266 웹 서버 및 웹페이지 연동 코드
+### 7.2. ESP8266 웹 서버 및 웹페이지 연동
 
-**라이브러리 추가 및 웹 서버 설정**
+**라이브러리 및 웹 서버 설정**
 
-- ESP8266의 Wi-Fi 통신, HTTP 웹 서버 구성, HTML 파일 읽기 및 JSON 데이터 처리를 위한 라이브러리 추가
+<table>
+<tr>
+<td width="40%" valign="top">
+
+
+ESP8266에서 웹 서버를 구축하고 웹페이지를 제공하기 위한 라이브러리 및 서버 초기 설정 코드이다.
+
+- ESP8266 Wi-Fi 통신 기능 사용
+
+- HTTP 웹 서버 구성
+
+- LittleFS 파일 시스템 사용
+
+- HTTP 통신 포트를 80번으로 설정
+
+</td>
+<td width="60%" valign="top">
+
 
 ```cpp
-#include <Arduino.h> // Arduino 기본 기능 사용
-#include <ESP8266WiFi.h> // ESP8266 Wi-Fi 연결 및 AP 설정
-#include <ESP8266WebServer.h> // HTTP 웹 서버 구성 및 요청 처리
-#include <LittleFS.h> // 내부 플래시 메모리의 파일 읽기 및 관리
-#include <ArduinoJson.h> // JSON 데이터 분석 및 생성
+ // main.cpp (ESP8266)
+#include <Arduino.h>
+#include <ESP8266WiFi.h>
+#include <ESP8266WebServer.h>
+#include <LittleFS.h>
+
+ESP8266WebServer server(80);
 ```
 
-- HTTP 통신을 위한 80번 포트의 웹 서버 객체 생성
+</td>
+</tr>
+</table>
+
+<br>
+
+**LittleFS 초기화 및 웹페이지 파일 제공**
+
+<table>
+<tr>
+<td width="40%" valign="top">
+
+ESP8266 내부에 저장된 HTML 파일을 읽어 웹 브라우저의 접속 요청에 응답하기 위한 코드이다.
+
+- 내부 플래시 메모리의 파일 시스템 초기화
+
+- 저장된 index.html 파일 읽기
+
+- 파일이 없을 경우 404 오류 응답
+
+- HTML 파일을 웹 브라우저로 전송
+
+- 전송 완료 후 파일 닫기
+
+</td>
+<td width="60%" valign="top">
+
+
 
 ```cpp
-ESP8266WebServer server(80); // HTTP 요청을 처리하는 웹 서버 객체 생성
+ // main.cpp (ESP8266)
+LittleFS.begin();
+
+void handleRoot()
+{
+  File file = LittleFS.open("/index.html", "r");
+
+  if (!file) {
+    server.send(404, "text/plain; charset=utf-8",
+                "메인 웹페이지를 찾을 수 없습니다.");
+    return;
+  }
+
+  server.streamFile(file, "text/html; charset=utf-8");
+  file.close();
+}
+```
+
+</td>
+</tr>
+</table>
+
+**HTTP 요청 경로 설정**
+
+웹 브라우저의 접속 경로에 따라 해당 요청을 처리할 함수를 연결하기 위한 코드이다.
+
+- server.on()을 활용한 HTTP 요청 경로 등록
+
+- 루트 경로(/)와 handleRoot() 함수 연결
+
+- 메인 페이지 접속 시 HTML 파일 제공
+
+<br>
+
+```cpp
+ // main.cpp (ESP8266)
+server.on("/", handleRoot);
 ```
 
 
+<br>
 
-### 7.3. 
+**웹 서버 실행 및 클라이언트 요청 처리**
+
+<table>
+<tr>
+<td width="40%" valign="top">
+
+설정된 웹 서버를 실행하고 웹 브라우저에서 발생하는 HTTP 요청을 지속적으로 처리하기 위한 코드이다.
+
+- server.begin()을 활용한 웹 서버 실행
+
+- server.handleClient()를 활용한 클라이언트 요청 처리
+
+- loop()를 통한 지속적인 HTTP 요청 확인
+
+</td>
+<td width="60%" valign="top">
+
+```cpp
+ // main.cpp (ESP8266)
+void setup()
+{
+  server.begin();
+}
+
+void loop()
+{
+  server.handleClient();
+}
+```
+
+</td>
+</tr>
+</table>
+
+<br>
+
+### 7.3. JavaScript 기반 웹페이지 기능 구현
+
+ <br>
+
+**보류(기능 수정 및 검증 필요)**
+
+<br>
+
+---
+
+## 8. ESP8266 Wi-Fi 연결 기능 구현
+
+### 8.1. AP 및 STA 동시 동작 설정
+
+<table>
+<tr>
+
+
+ESP8266 자체 무선 네트워크와 외부 공유기 연결을 동시에 지원하여 정보 전달 경로를 확보하기 위한 코드이다.
+
+- AP 모드를 통한 자체 무선 네트워크 생성
+
+- STA 모드를 통한 외부 공유기 연결 지원
+
+- WIFI_AP_STA를 활용한 두 모드의 동시 활성화
+
+<br>
+
+```cpp
+ // main.cpp (ESP8266)
+WiFi.mode(WIFI_AP_STA);
+WiFi.softAP(ssid, password);
+```
+
+<br>
+
+**AP 연결 정보 설정**
+
+ESP8266 자체 무선 네트워크를 생성하기 위한 연결 정보를 정의하는 코드이다.
+
+- SSID를 통한 무선 네트워크 이름 설정
+
+- 비밀번호를 통한 접속 보안 설정
+
+```cpp
+ // main.cpp (ESP8266)
+const char* ssid = "ESP8266_TEST";
+const char* password = "********";
+```
+
+<br>
+
+### 8.2. 외부 공유기 연결 기능
+
+**외부 공유기 연결 처리**
+
+<table>
+<tr>
+<td width="40%" valign="top">
+
+웹페이지에서 입력받은 Wi-Fi 연결 정보를 활용하여 외부 공유기에 연결하기 위한 코드이다.
+
+- wifiConfigChanged를 통한 설정 변경 여부 확인
+
+- WiFi.disconnect()를 통한 기존 연결 해제
+
+- WiFi.begin()을 활용한 외부 공유기 연결 요청
+
+- 설정 변경 상태를 초기화하여 연결 요청 반복 방지
+
+- millis()를 활용한 연결 요청 시점 기록
+
+</td>
+<td width="60%" valign="top">
+
+```cpp
+ // main.cpp (ESP8266)
+if (wifiConfigChanged == true) {
+  WiFi.disconnect();
+  WiFi.begin(sta_ssid.c_str(), sta_password.c_str());
+  wifiConfigChanged = false;
+  lastWiFiAttempt = millis();
+}
+```
+
+</td>
+</tr>
+</table>
+
+<br>
+
+**외부 공유기 연결 정보 수신 및 처리**
+
+<table>
+<tr>
+<td width="40%" valign="top">
+
+웹페이지에서 입력받은 Wi-Fi 연결 정보를 검사하고 외부 공유기 연결에 필요한 정보를 전달하기 위한 코드이다.
+
+- HTTP 요청으로 전달된 JSON 데이터 수신
+
+- deserializeJson()을 활용한 JSON 데이터 변환
+
+- JSON 형식 오류 및 SSID 입력 여부 검사
+
+- SSID 및 비밀번호를 연결 정보 변수에 저장
+
+- Wi-Fi 설정 변경 상태 활성화
+
+- EEPROM 저장 대기 상태 활성화
+
+- 웹 브라우저에 설정 정보 접수 응답 전송
+
+<br>
+
+**입력 조건별 처리 결과**
+
+| 입력 조건 | 처리 결과 |
+| --- | --- |
+| 잘못된 JSON 형식 | 요청 거부 |
+| SSID 미입력 | 요청 거부 |
+| 정상적인 입력 정보 | 연결 정보 저장 및 연결 요청 |
+
+</td>
+<td width="60%" valign="top">
+
+```cpp
+ // main.cpp (ESP8266)
+void handleWiFiSettings()
+{
+  String json = server.arg("plain");
+  JsonDocument doc;
+  DeserializationError error = deserializeJson(doc, json);
+
+  if (error) {
+    server.send(400, "application/json; charset=utf-8",
+      "{\"message\": \"잘못된 JSON 형식입니다.\"}");
+    return;
+  }
+
+  if (doc["ssid"].as<String>().isEmpty()) {
+    server.send(400, "application/json; charset=utf-8",
+      "{\"message\": \"SSID가 비어 있습니다.\"}");
+    return;
+  }
+
+  sta_ssid = doc["ssid"].as<String>();
+  sta_password = doc["password"].as<String>();
+
+  wifiConfigChanged = true;
+  wifiSavePending = true;
+
+  server.send(200, "application/json; charset=utf-8",
+    "{\"message\": \"Wi-Fi 설정 정보가 접수되었습니다.\"}");
+}
+```
+
+</td>
+</tr>
+</table>
+
+<br>
+
+### 8.3. Wi-Fi 연결 상태 및 정보 표시
+
+**Wi-Fi 연결 상태 확인**
+
+<table>
+<tr>
+<td width="40%" valign="top">
+
+ESP8266과 외부 공유기의 Wi-Fi 연결 여부를 확인하기 위한 코드이다.
+
+- WiFi.status()를 활용한 연결 상태 확인
+
+- WL_CONNECTED와 비교하여 연결 여부 판단
+
+- 연결 여부를 true 또는 false로 반환
+
+</td>
+<td width="60%" valign="top">
+
+```cpp
+ // main.cpp (ESP8266)
+bool isWiFiConnected()
+{
+  return WiFi.status() == WL_CONNECTED;
+}
+```
+
+</td>
+</tr>
+</table>
+
+<br>
+
+**Wi-Fi 연결 정보 전송**
+
+<table>
+<tr>
+<td width="40%" valign="top">
+
+외부 공유기의 연결 상태 및 네트워크 정보를 웹페이지에 전달하기 위한 코드이다.
+
+- Wi-Fi 미연결 상태의 기본 표시값 설정
+
+- isWiFiConnected()를 활용한 연결 여부 확인
+
+- WiFi.localIP()를 활용한 IP 주소 확인
+
+- WiFi.SSID()를 활용한 연결된 네트워크 이름 확인
+
+- 연결 상태, IP 주소 및 SSID를 JSON 형식으로 구성
+
+- HTTP 응답을 통한 연결 정보 전송
+
+</td>
+<td width="60%" valign="top">
+
+```cpp
+ // main.cpp (ESP8266)
+void handleWiFiStatus()
+{
+  String wifiStatus = "연결 되지 않음";
+  String ipAddress = "N/A";
+  String WiFiSSID = "N/A";
+
+  if (isWiFiConnected()) {
+    wifiStatus = "연결됨";
+    ipAddress = WiFi.localIP().toString();
+    WiFiSSID = WiFi.SSID();
+  }
+
+  String json = "{";
+  json += "\"status\": \"" + wifiStatus + "\",";
+  json += "\"ip\": \"" + ipAddress + "\",";
+  json += "\"ssid\": \"" + WiFiSSID + "\"";
+  json += "}";
+
+  server.send(200, "application/json; charset=utf-8", json);
+}
+```
+
+</td>
+</tr>
+</table>
+
+<br>
+
+**Wi-Fi 연결 정보 수신 및 표시**
+
+<table>
+<tr>
+<td width="40%" valign="top">
+
+ESP8266의 Wi-Fi 연결 정보를 주기적으로 수신하여 웹페이지에 표시하기 위한 코드이다.
+
+- fetch()를 활용한 Wi-Fi 연결 정보 요청
+
+- 응답 데이터를 JSON 형식으로 변환
+
+- 연결 상태, SSID 및 IP 주소 표시
+
+- 연결 정보 수신 중 발생한 오류 처리
+
+- setInterval()을 활용한 2초 간격 정보 갱신
+
+</td>
+<td width="60%" valign="top">
+
+```javascript
+ // script.js (ESP8266)
+function updateWiFiStatus() {
+  fetch('/wifi_status')
+    .then(response => response.json())
+    .then(data => {
+      wifiStatus.textContent = data.status;
+      wifiSSID.textContent = data.ssid;
+      ipAddress.textContent = data.ip;
+    })
+    .catch(error => {
+      console.error('Error fetching Wi-Fi status:', error);
+    });
+}
+
+updateWiFiStatus();
+setInterval(updateWiFiStatus, 2000);
+```
+
+</td>
+</tr>
+</table>
+
+<br>
+
+### 8.4. Wi-Fi 자동 재연결 기능
+
+### 8.4. Wi-Fi 자동 재연결 기능
+
+<table>
+<tr>
+<td width="40%" valign="top">
+
+외부 공유기와의 연결이 끊겼을 경우 일정 시간 간격으로 자동 재연결을 시도하기 위한 코드이다.
+
+- millis()를 활용한 10초 간격 재연결 조건 설정
+
+- 외부 공유기 연결 여부 확인
+
+- 저장된 SSID의 존재 여부 확인
+
+- WiFi.begin()을 활용한 재연결 요청
+
+- 마지막 연결 시도 시간 갱신
+
+</td>
+<td width="60%" valign="top">
+
+```cpp
+ // main.cpp (ESP8266)
+if (millis() - lastWiFiAttempt >= 10000 &&
+    !isWiFiConnected() && !sta_ssid.isEmpty()) {
+  WiFi.begin(sta_ssid.c_str(), sta_password.c_str());
+  lastWiFiAttempt = millis();
+}
+```
+
+</td>
+</tr>
+</table>
+
+<br>
+
+---
+
+## 9. EEPROM 기반 Wi-Fi 연결 정보 관리
+
+### 9.1. EEPROM 초기화 및 저장 영역 구성
+
+<br>
+
+### 9.2. Wi-Fi 연결 정보 저장
+
+<br>
+
+### 9.3. Wi-Fi 연결 정보 복원
+
+<br>
+
+### 9.4. 저장 및 복원 기능 연동과 검증
+
+
+---
+
+## 10. 웹페이지 통합 및 디자인
+
+### 10.1. 대시보드 및 Wi-Fi 설정 페이지 통합
+
+<br>
+
+### 10.2. 메뉴 버튼을 활용한 탭 전환
+
+<br>
+
+### 10.3. HTML과 JavaScript 파일 분리
+
+<br>
+
+### 10.4. CSS 기반 웹페이지 디자인
+
+
+---
+
+## 11. Arduino와 ESP8266 간 UART 통신
+
+
+---
+
+## 12. 시스템 통합 및 동작 검증
+
 
 
 ---

@@ -92,8 +92,8 @@ void handleWiFiStatus() {
    // Wi-Fi 연결 상태 확인
   if (isWiFiConnected()) {
     wifiStatus = "연결됨";
-    ipAddress = WiFi.localIP().toString();
-    WiFiSSID = WiFi.SSID();
+    ipAddress = WiFi.localIP().toString(); // 연결된 Wi-Fi의 IP 주소 가져오기
+    WiFiSSID = WiFi.SSID(); // 연결된 Wi-Fi의 SSID 가져오기
 
   }
 
