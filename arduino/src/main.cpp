@@ -1,8 +1,12 @@
 #include <Arduino.h>
 #include <DHT.h>
+#include <SoftwareSerial.h>
 
 const int LED_PIN = 9;
 const int DHT22_PIN = 2;
+const int TX_PIN = 6; // 아두이노 TX
+const int RX_PIN = 7; // 아두이노 RX
+SoftwareSerial mySerial(RX_PIN, TX_PIN); // 소프트웨어 시리얼 객체 생성
 DHT dht(DHT22_PIN, DHT22);
 unsigned long time_a = 0;
 int LED_light = 0;
@@ -10,6 +14,7 @@ int LED_light = 0;
 void setup() {
   // put your setup code here, to run once:
   Serial.begin(9600);
+  mySerial.begin(9600);
   dht.begin();
   pinMode(LED_PIN, OUTPUT);
 }

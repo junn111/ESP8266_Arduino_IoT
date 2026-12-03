@@ -951,18 +951,253 @@ if (millis() - lastWiFiAttempt >= 10000 &&
 
 ### 9.1. EEPROM 초기화 및 저장 영역 구성
 
+<table>
+<tr>
+<td width="40%" valign="top">
+
+ESP8266의 전원이 차단되어도 Wi-Fi 연결 정보를 유지하기 위해 EEPROM 저장 영역을 초기화하는 코드이다.
+
+- EEPROM 라이브러리 사용
+
+- 256Byte 저장 영역 초기화
+
+- SSID 및 비밀번호의 저장 주소 구분
+
+- 문자열 길이와 데이터를 분리하여 저장
+
+</td>
+<td width="60%" valign="top">
+
+**EEPROM 저장 영역 구성**
+
+| 저장 주소 | 크기 | 저장 데이터 |
+| --- | --- | --- |
+| 0 | 1Byte | SSID 문자열 길이 |
+| 1~32 | 32Byte | SSID 문자열 |
+| 33 | 1Byte | 비밀번호 문자열 길이 |
+| 34~96 | 63Byte | 비밀번호 문자열 |
+| 97~255 | 159Byte | 미사용 영역 |
+| **전체** | **256Byte** | |
+
+</td>
+</tr>
+</table>
+
+```cpp
+ // main.cpp (ESP8266)
+
+// 헤더 파일 선언부
+#include <EEPROM.h>
+
+// setup() 내부
+EEPROM.begin(256);
+```
+
 <br>
 
 ### 9.2. Wi-Fi 연결 정보 저장
+
+<table>
+<tr>
+<td width="40%" valign="top">
+
+외부 공유기의 SSID 및 비밀번호를 EEPROM에 저장하여 전원이 차단되어도 연결 정보를 유지하기 위한 코드이다.
+
+- SSID 및 비밀번호의 최대 문자열 길이 검사
+
+- 저장 영역 침범 방지
+
+- 문자열 길이를 지정된 주소에 저장
+
+- 반복문을 활용한 1Byte 단위 문자열 기록
+
+- EEPROM.commit()을 통한 플래시 메모리 저장
+
+- 저장 성공 여부에 따른 시리얼 메시지 출력
+
+</td>
+<td width="60%" valign="top">
+
+```cpp
+ // main.cpp (ESP8266)
+void saveWiFiSettings()
+{
+  if (sta_ssid.length() > 32 || sta_password.length() > 63) {
+    Serial.println("SSID 또는 비밀번호의 최대 길이를 초과했습니다.");
+    return;
+  }
+
+  EEPROM.write(0, sta_ssid.length());
+  EEPROM.write(33, sta_password.length());
+
+  for(int i = 0; i < sta_ssid.length(); i++) {
+    EEPROM.write(i + 1, sta_ssid[i]);
+  }
+
+  for(int j = 0; j < sta_password.length(); j++) {
+    EEPROM.write(j + 34, sta_password[j]);
+  }
+
+  if (EEPROM.commit()) {
+    Serial.println("Wi-Fi 설정 정보가 EEPROM에 저장되었습니다.");
+  } else {
+    Serial.println("EEPROM 저장 실패");
+  }
+}
+```
+
+</td>
+</tr>
+</table>
 
 <br>
 
 ### 9.3. Wi-Fi 연결 정보 복원
 
+<table>
+<tr>
+<td width="40%" valign="top">
+
+EEPROM에 저장된 외부 공유기의 SSID 및 비밀번호를 읽어 연결 정보를 복원하기 위한 코드이다.
+
+- 저장된 SSID 및 비밀번호의 문자열 길이 확인
+
+- 문자열 길이 검사를 통한 비정상 데이터 읽기 방지
+
+- 기존 연결 정보 변수 초기화
+
+- EEPROM.read()를 활용한 1Byte 단위 데이터 읽기
+
+- 반복문을 활용한 SSID 및 비밀번호 문자열 복원
+
+</td>
+<td width="60%" valign="top">
+
+```cpp
+ // main.cpp (ESP8266)
+void loadWiFiSettings()
+{
+  int ssidLength = EEPROM.read(0);
+  int passwordLength = EEPROM.read(33);
+
+  if (ssidLength <= 0 || ssidLength > 32) {
+    return;
+  }
+  else if (passwordLength > 63) {
+    return;
+  }
+
+  sta_ssid = "";
+  for (int l = 1; l <= ssidLength; l++) {
+    sta_ssid += (char)EEPROM.read(l);
+  }
+
+  sta_password = "";
+  for (int p = 34; p <= passwordLength + 33; p++) {
+    sta_password += (char)EEPROM.read(p);
+  }
+}
+```
+
+</td>
+</tr>
+</table>
+
 <br>
 
 ### 9.4. 저장 및 복원 기능 연동과 검증
 
+**ESP8266 부팅 시 연결 정보 복원**
+
+<table>
+<tr>
+<td width="40%" valign="top">
+
+ESP8266 부팅 시 EEPROM에 저장된 Wi-Fi 연결 정보를 복원하고 외부 공유기에 자동으로 연결하기 위한 코드이다.
+
+- EEPROM 저장 영역 초기화
+
+- 저장된 SSID 및 비밀번호 복원
+
+- 복원된 SSID의 존재 여부 확인
+
+- Wi-Fi 연결 요청 활성화
+
+</td>
+<td width="60%" valign="top">
+
+```cpp
+ // main.cpp (ESP8266)
+ // setup() 내부
+EEPROM.begin(256);
+
+loadWiFiSettings();
+
+Serial.println("Loaded Wi-Fi settings from EEPROM: SSID = " + sta_ssid);
+
+if(!sta_ssid.isEmpty()) {
+  wifiConfigChanged = true;
+}
+```
+
+</td>
+</tr>
+</table>
+
+<br>
+
+**Wi-Fi 연결 성공 후 연결 정보 저장**
+
+<table>
+<tr>
+<td width="40%" valign="top">
+
+외부 공유기 연결이 확인된 상태에서 새로운 Wi-Fi 연결 정보를 EEPROM에 저장하기 위한 코드이다.
+
+- 새로운 연결 정보 수신 시 저장 대기 상태 활성화
+
+- Wi-Fi 연결 여부 및 저장 대기 상태 확인
+
+- saveWiFiSettings()를 활용한 연결 정보 저장
+
+- 저장 대기 상태 초기화를 통한 반복 호출 방지
+
+</td>
+<td width="60%" valign="top">
+
+```cpp
+ // main.cpp (ESP8266)
+
+ // 전역 변수 선언부
+bool wifiSavePending = false;
+
+ // handleWiFiSettings() 내부
+wifiSavePending = true;
+
+ // loop() 내부
+if (isWiFiConnected() && wifiSavePending) {
+  saveWiFiSettings();
+  wifiSavePending = false;
+}
+```
+
+</td>
+</tr>
+</table>
+
+<br>
+
+**저장 및 복원 기능 검증**
+
+- 외부 공유기 연결 후 ESP8266 전원 차단 및 재인가
+
+- 기존 Wi-Fi 연결 정보 복원 확인
+
+- 별도의 연결 정보 입력 없이 외부 공유기 자동 연결 확인
+
+- 웹페이지에서 Wi-Fi 연결 상태가 정상적으로 표시되는지 확인
+
+<br>
 
 ---
 
