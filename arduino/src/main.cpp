@@ -21,14 +21,15 @@ void setup() {
 
 void loop() {
 
- // 수신 버퍼에 도착해 읽을 준비가 된 데이터의 바이트 수 반환
-if (Serial.available() > 0) {
-  if (Serial.peek() == '\n' || Serial.peek() == '\r') {
-    Serial.read(); // 남아 있는 줄바꿈 문자 제거
-  } else {
-    LED_light = Serial.parseInt(); // 정수값 추출
-    LED_light = constrain(LED_light, 0, 255); // 밝기 범위 제한
+// ESP8266으로부터 수신된 데이터가 있는지 확인
+if (mySerial.available() > 0) {
+  String data = mySerial.readStringUntil('\n'); // 수신된 데이터 읽기
+ // 수신된 데이터가 "LED:"로 시작하는 경우 LED 밝기 제어
+  if (data.startsWith("LED:")) {
+    LED_light = data.substring(4).toInt(); // LED 밝기 값 추출
+    LED_light = constrain(LED_light, 0, 255); // LED 밝기 범위 제한
     analogWrite(LED_PIN, LED_light); // PWM 밝기 적용
+    Serial.print("LED_OK:");
     Serial.println(LED_light); // 적용된 밝기값 반환
   }
  }

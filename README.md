@@ -305,7 +305,7 @@ void loop() {
 
 - ESP-01S를 릴레이 모듈에 장착하고 Arduino Uno의 5V와 GND를 이용하여 전원 공급
 
-- 릴레이가 작동하지 않았으나, 시리얼 모니터로 ESP-01S의 동작과 파란색 LED가 1초 간격으로 점멸하는 것을 확인하였으며, 전원 공급 부족을 원인으로 추정
+- - 릴레이가 작동하지 않았으나, 시리얼 모니터를 통해 ESP-01S의 동작과 파란색 LED가 1초 간격으로 점멸하는 것을 확인하였으며, 이후 릴레이 제어 핀 번호를 잘못 지정한 것이 원인임을 확인
 
 <br>
 
@@ -1221,6 +1221,96 @@ if (isWiFiConnected() && wifiSavePending) {
 ---
 
 ## 11. Arduino와 ESP8266 간 UART 통신
+
+### 11.1. Arduino와 ESP8266 간 UART 배선 연결
+
+기존 ESP8266과 PL2303의 배선 구성을 재활용하여 Arduino Uno와 ESP8266 간 UART 통신 회로를 구성하였다.
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+**기존 배선 변경**
+
+- PL2303과 ESP8266 사이의 TX 및 RX 연결선 제거
+
+- PL2303을 통한 ESP8266의 3.3V 전원 공급 유지
+
+- 기존 리셋 버튼 및 펌웨어 업로드용 배선 유지
+
+- Arduino Uno와 ESP8266의 GND를 연결하여 공통 접지 구성
+
+</td>
+<td width="50%" valign="top">
+
+**Arduino Uno와 ESP8266 간 UART 배선 구성**
+
+| Arduino Uno | ESP8266 | 연결 방식 |
+| --- | --- | --- |
+| D6 (TX) | RX | 전압 분배 회로를 거쳐 연결 |
+| D7 (RX) | TX | 직접 연결 |
+| GND | GND | 직접 연결 |
+
+</td>
+</tr>
+</table>
+
+<br>
+**전압 분배 회로 구성**
+
+Arduino Uno의 5V 출력 신호를 ESP8266의 RX 핀에 직접 전달하지 않도록 저항을 활용한 전압 분배 회로를 구성하였다.
+
+- Arduino Uno D6과 ESP8266 RX 사이에 10kΩ 저항 2개를 직렬 연결
+
+- ESP8266 RX와 Arduino Uno GND 사이에 10kΩ 저항 연결
+
+- ESP8266 TX의 3.3V 출력 신호는 Arduino Uno D7에 직접 연결
+
+<img src="images/18.PNG" alt="Arduino와 ESP8266 간 UART 통신" width="600">
+
+
+<br>
+
+### 11.2. SoftwareSerial 기반 UART 통신 설정
+
+<table>
+<tr>
+<td width="40%" valign="top">
+
+Arduino Uno의 PC 시리얼 통신과 ESP8266 간 UART 통신을 분리하기 위한 코드이다.
+
+- SoftwareSerial 라이브러리 사용
+
+- Arduino D6을 TX, D7을 RX 핀으로 지정
+
+- mySerial 객체를 생성하여 별도의 시리얼 통신 구성
+
+- 두 시리얼 통신의 통신 속도를 9600bps로 설정
+
+</td>
+<td width="60%" valign="top">
+
+```cpp
+// main.cpp (Arduino)
+
+// 헤더 파일 선언부
+#include <SoftwareSerial.h>
+
+// 전역 변수 선언부
+const int TX_PIN = 6; // 아두이노 TX
+const int RX_PIN = 7; // 아두이노 RX
+SoftwareSerial mySerial(RX_PIN, TX_PIN); // 소프트웨어 시리얼 객체 생성
+
+// setup() 내부
+Serial.begin(9600);
+mySerial.begin(9600);
+```
+
+</td>
+</tr>
+</table>
+
+<br>
 
 
 ---
