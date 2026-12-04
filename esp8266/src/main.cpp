@@ -68,6 +68,7 @@ void handleLED() {
     int brightness = server.arg("value").toInt(); // LED 밝기 값 수신
     brightness = constrain(brightness, 0, 255); // LED 밝기 범위 제한
 
+    Serial.print("LED:");
     Serial.println(brightness); // Arduino로 LED 밝기 값 전송
 
     server.send(200, "text/plain; charset=utf-8", "LED 밝기 설정 완료");
@@ -140,7 +141,7 @@ void handleWiFiSettings() {
 
 void saveWiFiSettings() {
   if (sta_ssid.length() > 32 || sta_password.length() > 63) {
-    Serial.println("SSID 또는 비밀번호의 최대 길이를 초과했습니다.");
+    // Serial.println("SSID 또는 비밀번호의 최대 길이를 초과했습니다.");
     return;
   }
 
@@ -156,9 +157,9 @@ void saveWiFiSettings() {
   }
 
   if (EEPROM.commit()) {
-    Serial.println("Wi-Fi 설정 정보가 EEPROM에 저장되었습니다.");
+    // Serial.println("Wi-Fi 설정 정보가 EEPROM에 저장되었습니다.");
   } else {
-    Serial.println("EEPROM 저장 실패");
+    // Serial.println("EEPROM 저장 실패");
   }
 }
 
@@ -194,14 +195,14 @@ void setup() {
   Serial.begin(9600);
   LittleFS.begin(); // LittleFS 초기화
 
-  Serial.println("LittleFS initialized"); // LittleFS 초기화 메시지 출력
+  // Serial.println("LittleFS initialized"); // LittleFS 초기화 메시지 출력
 
 
   EEPROM.begin(256); // EEPROM 초기화
 
   loadWiFiSettings();
 
-  Serial.println("Loaded Wi-Fi settings from EEPROM: SSID = " + sta_ssid);
+  // Serial.println("Loaded Wi-Fi settings from EEPROM: SSID = " + sta_ssid);
 
   if(!sta_ssid.isEmpty()) {
     wifiConfigChanged = true; // Wi-Fi 설정 변경 여부 표시
@@ -224,7 +225,7 @@ void setup() {
 
    // 웹 서버 시작
   server.begin();
-  Serial.println("Web server started"); // 웹 서버 시작 메시지 출력
+  // Serial.println("Web server started"); // 웹 서버 시작 메시지 출력
 }
 
 void loop() {
