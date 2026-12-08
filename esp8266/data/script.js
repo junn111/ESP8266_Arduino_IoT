@@ -48,30 +48,40 @@
             }
             
             fetch('/led?value=' + ledInput.value) // LED 밝기 값을 ESP8266로 전송
-                .then(response => response.text()) // 응답을 텍스트로 변환
+                .then(response => response.json()) // 응답을 JSON으로 변환
                 .then(data => { // 응답 데이터를 콘솔에 출력
+                    data.success ? console.log('LED 밝기 설정 성공') : console.error('LED 밝기 설정 실패'); // 성공 여부에 따라 콘솔에 출력
+                if (data.success) {
+                    data.brightness !== undefined && console.log('설정된 LED 밝기 값:', data.brightness); // 설정된 LED 밝기 값을 콘솔에 출력
+                    ledValue.textContent = data.brightness; // LED 밝기 값을 표시
+                }
                     console.log(data); // 서버에서 반환된 메시지를 콘솔에 출력
                 });
 
             ledSlider.value = ledInput.value; // 슬라이더 값을 입력 값으로 설정
-            ledValue.textContent = ledInput.value; // LED 밝기 값을 표시
+            // ledValue.textContent = ledInput.value; // LED 밝기 값을 표시
         });
 
         ledSlider.addEventListener('input', function() { // 슬라이더 값이 변경될 때마다 실행되는 이벤트 리스너
-            ledValue.textContent = this.value; // LED 밝기 값을 표시
+            ledInput.value = this.value; // 입력 값을 슬라이더 값으로 설정
+            // ledValue.textContent = this.value; // LED 밝기 값을 표시
             
+            /*
         fetch('/led?value=' + ledSlider.value) // LED 밝기 값을 ESP8266로 전송
             .then(response => response.text()) // 응답을 텍스트로 변환
             .then(data => { // 응답 데이터를 콘솔에 출력
                 console.log(data); // 서버에서 반환된 메시지를 콘솔에 출력
             });
+            */
         });
+        
 
-        // Fetch temperature data from the ESP8266 
+        // ESP8266에서 온습도, LED 데이터를 가져와서 표시하는 함수
         function fetchTemperature() { // 온습도 데이터를 가져오는 함수
             fetch('/temperature')
                 .then(response => response.json()) // 응답을 JSON으로 변환
                 .then(data => {
+                    // document.getElementById('ledValue').textContent = data.ledValue; // LED 밝기 값을 표시
                     document.getElementById('temperature').textContent = data.temperature; // 온도 값을 표시
                     document.getElementById('humidity').textContent = data.humidity; // 습도 값을 표시
                 });
