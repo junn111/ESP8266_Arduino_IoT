@@ -8,6 +8,9 @@
 // 웹 서버 설정
 ESP8266WebServer server(80);
 
+// LED 밝기 제어를 위한 변수
+int ledValue = 0; // LED 밝기 값 저장 변수
+
 // 온습도 데이터 저장
 float temperature = 0.0;
 float humidity = 0.0;
@@ -54,10 +57,11 @@ void handleScript()
   file.close();
 }
 
-// 온습도 데이터 전송
+// 온습도, LED 밝기 데이터 JSON 형식으로 전송
 void handleTemperature() {
   String json = "{\"temperature\":" + String(temperature) +
-                ",\"humidity\":" + String(humidity) + "}";
+                ",\"humidity\":" + String(humidity) + 
+                ",\"ledValue\":" + String(ledValue) + "}";
 
   server.send(200, "application/json", json); // 온습도 데이터 JSON 형식으로 전송
 }
@@ -71,9 +75,31 @@ void handleLED() {
     Serial.print("LED:");
     Serial.println(brightness); // Arduino로 LED 밝기 값 전송
 
-    server.send(200, "text/plain; charset=utf-8", "LED 밝기 설정 완료");
-  } else {
-    server.send(400, "text/plain; charset=utf-8", "잘못된 요청");
+     // Arduino로부터 LED 밝기 설정 완료 응답 수신 대기
+    unsigned long startTime = millis(); // 시작 시간 기록
+    while (millis() - startTime < 1000) { // 1초 동안 Arduino로부터 응답 대기
+      if (Serial.available() > 0) {
+        String response = Serial.readStringUntil('\n'); // Arduino로부터 응답 수신
+        response.trim(); // 응답 문자열 앞뒤 공백 제거
+        Serial.println(response); // LED 응답 확인용
+
+       // Arduino로부터 LED 밝기 설정 완료 응답 수신 시 처리
+        if (response.startsWith("LED_OK:")) {
+          ledValue = response.substring(7).toInt(); // Arduino로부터 수신한 LED 밝기 값 저장
+          String json = "{\"success\":true,\"brightness\":" + String(ledValue) + "}"; // JSON 형식으로 응답 생성
+          server.send(200, "application/json; charset=utf-8", json); // JSON 형식으로 응답 전송
+          return;
+        } 
+      }
+    }
+    // Arduino로부터 LED 밝기 설정 완료 응답 수신 실패 시 처리
+    String json = "{\"success\":false,\"message\":\"Arduino 응답 없음\"}"; // JSON 형식으로 응답 생성
+    server.send(504, "application/json; charset=utf-8", json); // JSON 형식으로 응답 전송
+  }
+   // LED 밝기 값이 없는 경우 처리
+  else {
+    String json = "{\"success\":false,\"message\":\"value 파라미터 없음\"}"; // JSON 형식으로 응답 생성
+    server.send(400, "application/json; charset=utf-8", json); // JSON 형식으로 응답 전송
   }
 }
 
@@ -225,7 +251,7 @@ void setup() {
 
    // 웹 서버 시작
   server.begin();
-  // Serial.println("Web server started"); // 웹 서버 시작 메시지 출력
+   Serial.println("웹 서버 시작"); // 웹 서버 시작 메시지 출력
 }
 
 void loop() {
@@ -258,11 +284,25 @@ void loop() {
     String data = Serial.readStringUntil('\n'); // 수신된 데이터 읽기
     data.trim();
 
+    //Serial.println(data); // 수신 데이터 확인용
+
+
+     // Arduino로부터 수신된 온도 값 처리
     if (data.startsWith("TEMP:")) {
       temperature = data.substring(5).toFloat(); // 온도 값 추출
+      Serial.print("DEBUG: ");
+      Serial.println(temperature); // 온도 값 확인용
+
     }
+     // Arduino로부터 수신된 습도 값 처리
     else if (data.startsWith("HUM:")) {
       humidity = data.substring(4).toFloat(); // 습도 값 추출
+      Serial.print("DEBUG: ");
+      Serial.println(humidity);
+    }
+     // Arduino로부터 수신된 LED 밝기 값 처리
+    else if (data.startsWith("LED_OK:")) {
+      ledValue = data.substring(7).toInt(); // LED 밝기 값 추출
     }
   }
 }
