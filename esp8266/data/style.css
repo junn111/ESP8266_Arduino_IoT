@@ -17,7 +17,7 @@ nav {
 
     #homeButton, #wifiButton {
         padding: 10px 20px;         /* 버튼 내부 여백 */
-        background-color: #2d8d78;     /* 버튼 배경색 */
+        background-color: #939393;     /* 버튼 배경색 */
         color: #FFFFFF;         /* 버튼 글자 색상 */
         flex: 1;                /* 버튼이 동일한 크기를 가지도록 설정 */
         margin: 0;         /* 버튼 간격 */
@@ -29,5 +29,88 @@ nav {
 }
 
 #homeButton.active, #wifiButton.active {
-    background-color: #2d979b; /* 활성화된 버튼 배경색 */
+    background-color: #1e6365; /* 활성화된 버튼 배경색 */
+}
+
+.monitor {
+    display: grid;                         /* 그리드 레이아웃 사용 */
+    grid-template-columns: repeat(3, 1fr); /* 동일한 너비의 3열 배치 */
+    gap: 10px;                            /* 항목 사이 간격 */
+}
+
+.monitor p {
+    padding: 15px 5px;         /* 내부 여백 */
+    background-color: #f5f5f5; /* 배경색 */
+    border-radius: 5px;        /* 모서리 둥글게 */
+    text-align: center;        /* 중앙 정렬 */
+}
+
+.monitor span {
+    font-weight: bold;        /* 측정값 글자 굵게 */
+    color: #2d8d78;           /* 측정값 글자 색상 */
+}
+
+#ledSlider {
+    appearance: none;          /* 브라우저 기본 디자인 제거 */
+    width: 100%;               /* 슬라이더 전체 너비 */
+    height: 15px;              /* 슬라이더 막대 두께 */
+    background-color: #cccccc; /* 슬라이더 막대 색상 */
+    border-radius: 10px;       /* 막대 모서리 둥글게 */
+    margin: 20px 0;            /* 위아래 여백 */
+    cursor: pointer;           /* 마우스 커서 변경 */
+}
+
+.ledControl {
+    border: 2px solid #939393; /* 전체 영역 테두리 */
+    border-radius: 8px;        /* 테두리 모서리 둥글게 */
+    padding: 15px;            /* 테두리 내부 여백 */
+    margin-top: 10px;         /* 상단 여백 */
+}
+
+/* 슬라이더 손잡이 스타일 */
+#ledSlider::-webkit-slider-thumb {
+    appearance: none;          /* 기본 손잡이 디자인 제거 */
+    width: 30px;               /* 손잡이 너비 */
+    height: 30px;              /* 손잡이 높이 */
+    background-color: #2d8d78; /* 손잡이 색상 */
+    border-radius: 50%;        /* 원형 손잡이 */
+    cursor: pointer;           /* 마우스 커서 변경 */
+}
+
+.ledButtons {
+    display: flex; /* 내부 요소 가로 배치 */
+    gap: 4px;      /* 요소 사이 간격 */
+
+    #led_Minus1Button, #led_Minus10Button,
+    #led_Plus1Button, #led_Plus10Button {
+        padding: 10px 15px;         /* 버튼 내부 여백 */
+        min-height: 50px;           /* 버튼 최소 높이 */
+        background-color: #939393;  /* 버튼 배경색 */
+        color: #FFFFFF;             /* 버튼 글자 색상 */
+        flex: 1;                    /* 버튼 공간 균등 분배 */
+        margin: 0;                  /* 버튼 외부 여백 */
+        border: none;               /* 버튼 테두리 제거 */
+        border-radius: 5px 5px 0 0; /* 버튼 모서리 둥글게 */
+        font-size: inherit;         /* 글자 크기 상속 */
+        cursor: pointer;            /* 마우스 커서 변경 */
+    }
+
+    #ledInput {
+        width: 0;           /* 입력창 기본 너비 제거 */
+        flex: 2;            /* 입력창 공간 분배 */
+        text-align: center; /* 입력값 중앙 정렬 */
+        font-size: inherit; /* 글자 크기 상속 */
+    }
+}
+
+#ledButton {
+    width: 100%;          /* 버튼 전체 너비 사용 */
+    min-height: 50px;     /* 버튼 최소 높이 */
+    margin-top: 10px;     /* 상단 여백 */
+    background-color: #2d8d78; /* 버튼 배경색 */
+    color: #FFFFFF;       /* 버튼 글자 색상 */
+    border: none;        /* 버튼 테두리 제거 */
+    border-radius: 5px;  /* 버튼 모서리 둥글게 */
+    font-size: inherit;  /* 글자 크기 상속 */
+    cursor: pointer;     /* 마우스 커서 변경 */
 }
