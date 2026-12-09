@@ -5,33 +5,41 @@
     <title>ESP8266 Temperature Monitor</title> <!-- 웹페이지 제목 설정 -->
     <meta charset="UTF-8"> <!-- 문자 인코딩 설정 -->
     <script defer src="script.js"></script> <!-- script.js 파일을 비동기적으로 로드 -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"> <!-- 모바일 화면 크기 대응 -->
+    <link rel="stylesheet" href="style.css"> <!-- CSS 파일 연결 -->
 </head>
 <body>
 
     <h1>ESP8266 기반 모니터링 시스템</h1> <!-- 웹페이지 제목 -->
 
     <nav aria-label="메뉴">
-    <button id="homeButton">대시보드</button> <!--대시보드 버튼 -->
+    <button id="homeButton" class="active">대시보드</button> <!--대시보드 버튼 -->
     <button id="wifiButton">Wi-Fi 설정</button> <!-- Wi-Fi 설정 버튼 -->
     </nav>
 
     <main>
     <!-- 대시보드 -->
     <section id="home">
-    <p>온도: <span id="temperature">--</span>°C</p> <!-- 온도 값을 표시할 요소 --> 
-    <p>습도: <span id="humidity">--</span>%</p> <!-- 습도 값을 표시할 요소 --> 
+    <div class="monitor">
+    <p>온도: <span id="temperature">--</span>°C</p> <!-- 온도 표시 -->
+    <p>습도: <span id="humidity">--</span>%</p> <!-- 습도 표시 -->
+    <p>LED : <span id="ledValue">0</span></p> <!-- 현재 LED 밝기 표시 -->
+</div>
 
-    <p>LED 밝기: <span id="ledValue">0</span></p> <!-- LED 밝기 값을 표시할 요소 -->
+<div class="ledControl">
     <input type="range" id="ledSlider" min="0" max="255" value="0"> <!-- LED 밝기 조절 슬라이더 -->
-    <input type="number" id="ledInput" min="0" max="255" value="0"> <!-- LED 밝기 값을 입력할 수 있는 숫자 입력 필드 -->
 
+    <div class="ledButtons">
     <button id="led_Minus1Button">-1</button> <!-- LED 밝기 1 감소 버튼 -->
     <button id="led_Minus10Button">-10</button> <!-- LED 밝기 10 감소 버튼 -->
+    <input type="number" id="ledInput" min="0" max="255" value="0"> <!-- LED 밝기 값을 입력할 수 있는 숫자 입력 필드 -->
     <button id="led_Plus1Button">+1</button> <!-- LED 밝기 1 증가 버튼 -->
     <button id="led_Plus10Button">+10</button> <!-- LED 밝기 10 증가 버튼 -->
+    </div>
 
-    <button id="ledButton">LED 밝기 설정</button> <!-- LED 밝기 설정 버튼 -->
+    <button id="ledButton">LED 설정 확인</button> <!-- LED 밝기 설정 버튼 -->
     </section>
+</div>
 
     <!-- wifi 설정 -->
     <section id="wifi" hidden>
