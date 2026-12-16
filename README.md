@@ -1260,7 +1260,7 @@ if (isWiFiConnected() && wifiSavePending) {
 
 Arduino Uno의 5V 출력 신호를 ESP8266의 RX 핀에 직접 전달하지 않도록 저항을 활용한 전압 분배 회로를 구성하였다.
 
-- Arduino Uno D6과 ESP8266 RX 사이에 10kΩ 저항 2개를 직렬 연결
+- Arduino Uno D6과 ESP8266 RX 사이에 5kΩ 저항 연결
 
 - ESP8266 RX와 Arduino Uno GND 사이에 10kΩ 저항 연결
 
@@ -1333,5 +1333,5 @@ mySerial.begin(9600);
 VSCode에서 `arduino/` 또는 `esp8266/` 폴더를 각각 열어 빌드·업로드합니다.
 또는 터미널에서 `pio run -d arduino`, `pio run -d esp8266` 명령을 사용합니다.
 
-> 현재 Arduino 소스는 DHT22를 사용하며, 과제 명세서의 DHT11 및 UART 프로토콜은 아직 구현되지 않았습니다.
+> 현재 Arduino 소스는 DHT22를 사용하며, 과제 명세서의 UART 프로토콜은 아직 구현되지 않았습니다.
 > ESP8266의 보드 설정(`esp01_1m`)은 실제 ESP-01S 모듈 사양을 확인하세요.
