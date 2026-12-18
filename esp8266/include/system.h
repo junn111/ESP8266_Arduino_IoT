@@ -12,6 +12,5 @@ void uartUpdate();
 void webInit();
 void webUpdate();
 
-// 실시간 데이터 연결 및 전송
-void connectEventClient(WiFiClient client);
+// WebSocket 기반 실시간 데이터 전송
 void sendEventData();

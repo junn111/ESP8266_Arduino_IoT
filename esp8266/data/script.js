@@ -1,6 +1,12 @@
 const wifiButton = document.getElementById('wifiButton'); // Wi-Fi 설정 버튼
 const homeButton = document.getElementById('homeButton'); // 대시보드 버튼
 
+const ws = new WebSocket('ws://' + window.location.hostname + '/ws'); // WebSocket 연결 생성
+
+ws.onopen = function() { // WebSocket 연결이 열렸을 때 실행되는 이벤트 리스너
+    console.log('WebSocket 연결 성공'); // 콘솔에 연결 성공 메시지 출력
+};
+
 wifiButton.addEventListener('click', function() { // Wi-Fi 설정 버튼 클릭 시 실행되는 이벤트 리스너
     document.getElementById('home').hidden = true; // 대시보드 섹션 숨김
     document.getElementById('wifi').hidden = false; // Wi-Fi 설정 섹션 표시
@@ -54,12 +60,15 @@ ledButton.addEventListener('click', function() { // LED 밝기 설정 버튼 클
         ledInput.value = 255; // 입력 값을 255로 설정
     }
 
-    fetch('/led?value=' + ledInput.value) // LED 밝기 값을 ESP8266로 전송
-        .then(response => response.json()) // 응답을 JSON으로 변환
-        .then(data => { // 응답 데이터를 콘솔에 출력
-            data.pending ? console.log('LED 제어 명령 전송 완료') : console.error('LED 제어 명령 전송 실패'); // 성공 여부에 따라 콘솔에 출력
-            console.log(data); // 서버에서 반환된 메시지를 콘솔에 출력
-        });
+    if (ws.readyState === WebSocket.OPEN) { // WebSocket 연결이 열려 있는 경우
+        ws.send("LED:" + ledInput.value); // WebSocket을 통해 LED 밝기 값을 서버로 전송
+        // WebSocket 상태 확인 후 로그 출력
+        console.log('WebSocket을 통해 LED 밝기 값 전송:', ledInput.value);
+        
+    }
+    else {
+        console.error('WebSocket 연결이 열려 있지 않습니다.');
+    }
 
     ledSlider.value = ledInput.value; // 슬라이더 값을 입력 값으로 설정
     // ledValue.textContent = ledInput.value; // LED 밝기 값을 표시
@@ -82,15 +91,11 @@ function fetchTemperature() { // 온습도 데이터를 가져오는 함수
         });
 }
 
-
 fetchTemperature();
 
-// ESP8266 실시간 데이터 수신 연결
-const eventSource = new EventSource('/events');
-
-// ESP8266에서 데이터 수신 시 웹페이지 갱신
-eventSource.onmessage = function(event) {
-    const data = JSON.parse(event.data); // 수신된 JSON 데이터 변환
+// WebSocket을 통해 ESP8266에서 데이터 수신 시 웹페이지 갱신
+ws.onmessage = function(event) {
+    const data = JSON.parse(event.data); // 수신된 JSON 문자열을 JavaScript 객체로 변환
 
     document.getElementById('temperature').textContent = data.temperature; // 온도 갱신
     document.getElementById('humidity').textContent = data.humidity; // 습도 갱신
