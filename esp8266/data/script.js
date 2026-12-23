@@ -97,6 +97,34 @@ fetchTemperature();
 ws.onmessage = function(event) {
     const data = JSON.parse(event.data); // 수신된 JSON 문자열을 JavaScript 객체로 변환
 
+    // Wi-Fi 탐색 결과 수신 및 처리
+    if (Array.isArray(data.wifi)) {
+        // 이전 탐색 결과 목록 초기화
+        document.getElementById('wifiScanList').textContent = '';
+        // 탐색된 Wi-Fi 목록 순차 처리
+        for (const item of data.wifi) {
+            // Wi-Fi 목록 항목 생성
+            const li = document.createElement('li');
+            li.textContent = item.ssid + item.rssi + " dBm ";
+            document.getElementById('wifiScanList').appendChild(li);
+
+        }
+        if (data.status === -2) { // 탐색 실패
+            document.getElementById('wifiScanStatus').textContent = '탐색 실패';
+        } else if (data.status === 0) { // 발견된 Wi-Fi 없음
+            document.getElementById('wifiScanStatus').textContent = '발견된 Wi-Fi 없음';
+        } else if (data.status > 0) { // 탐색 완료
+            document.getElementById('wifiScanStatus').textContent = '탐색 완료';
+        }
+
+        // 재탐색 대기 시간 표시
+        if (data.wait > 0) {
+            document.getElementById('wifiScanStatus').textContent = '이전 탐색 결과 (' + data.wait + '초 후 재탐색 가능)';
+        }
+
+        return;
+    }
+
     document.getElementById('temperature').textContent = data.temperature; // 온도 갱신
     document.getElementById('humidity').textContent = data.humidity; // 습도 갱신
     document.getElementById('ledValue').textContent = data.ledValue; // LED 밝기 갱신
@@ -104,7 +132,7 @@ ws.onmessage = function(event) {
 
 // Wi-Fi 설정 관련 요소 가져오기
 const wifiForm = document.getElementById('wifiForm'); // Wi-Fi 설정 폼
-const status = document.getElementById('status'); // Wi-Fi 설정 상태를 표시할 요소
+const wifiFormStatus = document.getElementById('status'); // Wi-Fi 설정 상태 표시 요소
 const wifiStatus = document.getElementById('wifiStatus'); // Wi-Fi 상태를 표시할 요소
 const wifiSSID = document.getElementById('wifiSSID'); // 연결된 Wi-Fi SSID를 표시할 요소
 const ipAddress = document.getElementById('ipAddress'); // IP 주소를 표시할 요소
@@ -142,11 +170,94 @@ wifiForm.addEventListener('submit', function(event) {
     })
     .then(response => response.json()) // 응답을 JSON으로 변환
     .then(data => {
-        status.textContent = data.message; // 서버에서 반환된 메시지를 상태 요소에 표시
+        wifiFormStatus.textContent = data.message; // 서버에서 반환된 메시지를 상태 요소에 표시
         updateWiFiStatus(); // Wi-Fi 상태 업데이트
     })
     .catch(error => {
         console.error('Error setting Wi-Fi:', error); // 오류 발생 시 콘솔에 출력
-        status.textContent = 'Wi-Fi 설정 중 오류 발생';
+        wifiFormStatus.textContent = 'Wi-Fi 설정 중 오류 발생';
+    });
+});
+
+// 주변 Wi-Fi 탐색 버튼 요소 가져오기
+const wifiScanButton = document.getElementById('wifiScanButton');
+
+// Wi-Fi 탐색 버튼 클릭 이벤트 처리
+wifiScanButton.addEventListener('click', function() {
+    if (ws.readyState === WebSocket.OPEN) {
+        document.getElementById('wifiScanStatus').textContent = '탐색 중...';
+        ws.send("WIFI_SCAN");
+    }
+});
+
+// STA/AP 설정 화면 전환
+const staButton = document.getElementById('staButton');
+const apButton = document.getElementById('apButton');
+
+// 외부 WiFi 설정 버튼
+staButton.addEventListener('click', function() { // 대시보드 버튼 클릭 시 실행되는 이벤트 리스너
+
+    staButton.classList.add('active');
+    apButton.classList.remove('active');
+
+    document.getElementById('staSettings').hidden = false; // 
+    document.getElementById('apSettings').hidden = true; // 
+    document.getElementById('wifiScanArea').hidden = false; // 
+
+});
+
+// 자체  AP 설정 버튼
+apButton.addEventListener('click', function() { // 대시보드 버튼 클릭 시 실행되는 이벤트 리스너
+
+    apButton.classList.add('active');
+    staButton.classList.remove('active');
+
+    document.getElementById('staSettings').hidden = true; // 
+    document.getElementById('apSettings').hidden = false; // 
+    document.getElementById('wifiScanArea').hidden = true; // 
+
+});
+
+const apForm = document.getElementById('apForm');
+const apFormStatus = document.getElementById('apStatus');
+
+// AP 상태 업데이트
+function updateAPStatus() {
+    fetch('/ap_status')
+        .then(response => response.json())
+        .then(data => {
+            document.getElementById('apSSID').textContent = data.ssid;
+            document.getElementById('apIpAddress').textContent = data.ip;
+        })
+        .catch(error => {
+            console.error('Error fetching Wi-Fi status:', error); // 오류 발생 시 콘솔에 출력
+        });
+}
+
+// 페이지 로드 시 AP 상태 업데이트
+updateAPStatus();
+setInterval(updateAPStatus, 2000); // 2초마다 AP 상태 업데이트
+
+// AP 설정 폼 제출 이벤트 처리
+apForm.addEventListener('submit', function(event) {
+    event.preventDefault(); // 폼 제출 기본 동작 방지
+    const ssid = document.getElementById('apSsid').value; // SSID 값 가져오기
+    const password = document.getElementById('apPassword').value; // 비밀번호 값 가져오기
+
+    fetch('/api/ap', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ ssid: ssid, password: password }) // AP 설정 정보를 JSON 형식으로 전송
+    })
+    .then(response => response.json()) // 응답을 JSON으로 변환
+    .then(data => {
+        apFormStatus.textContent = data.message; // 서버에서 반환된 메시지를 상태 요소에 표시
+        updateAPStatus(); // AP 상태 업데이트
+    })
+    .catch(error => {
+        console.error('Error setting Wi-Fi:', error); // 오류 발생 시 콘솔에 출력
+        apFormStatus.textContent = 'AP 설정 중 오류 발생';
     });
 });

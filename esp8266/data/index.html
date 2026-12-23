@@ -38,29 +38,75 @@
     </div>
 
     <button id="ledButton">LED 설정 확인</button> <!-- LED 밝기 설정 버튼 -->
+    </div>
     </section>
-</div>
 
-    <!-- wifi 설정 -->
-    <section id="wifi" hidden>
+
+<!-- Wi-Fi 설정 -->
+<section id="wifi" hidden>
+    <div class="wifiSettingsBox">
     <h2>Wi-Fi 설정</h2>
-    <form id="wifiForm">
-        <label for="ssid">SSID:</label>
-        <input type="text" id="ssid" name="ssid" required><br><br>
-        <label for="password">Password:</label>
-        <input type="password" id="password" name="password" required><br><br>
-        <button type="submit">설정</button>
 
-    </form>
+    <!-- Wi-Fi 설정 하위 메뉴 -->
+    <nav>
+        <button type="button" id="staButton" class="active">외부 Wi-Fi 설정</button>
+        <button type="button" id="apButton">자체 AP 설정</button>
+    </nav>
 
-    <p id="status"></p>
-    <p>Wi-Fi 상태: <span id="wifiStatus">연결되지 않음</span></p>
+    <!-- STA 설정 -->
+    <div id="staSettings">
 
-    <p>연결된 Wi-Fi: <span id="wifiSSID">--</span></p>
+        <form id="wifiForm">
+            <label for="ssid">SSID:</label>
+            <input type="text" id="ssid" name="ssid" required><br><br>
 
-    <p>IP 주소: <span id="ipAddress">--</span></p>
-    </section>
-    </main>
+            <label for="password">Password:</label>
+            <input type="password" id="password" name="password" required><br><br>
 
+            <button type="submit">설정</button>
+        </form>
+
+        <p id="status"></p>
+        <p>Wi-Fi 상태: <span id="wifiStatus">연결되지 않음</span></p>
+        <p>연결된 Wi-Fi: <span id="wifiSSID">--</span></p>
+        <p>IP 주소: <span id="ipAddress">--</span></p>
+
+        </div>
+
+        <!-- AP 설정 -->
+    <div id="apSettings" hidden>
+
+        <form id="apForm">
+            <label for="apSsid">AP 이름:</label>
+            <input type="text" id="apSsid" name="ssid" required><br><br>
+
+            <label for="apPassword">Password:</label>
+            <input type="password" id="apPassword" name="password" required><br><br>
+
+            <button type="submit">설정</button>
+        </form>
+
+        <p id="apStatus"></p>
+        <p>현재 AP 이름: <span id="apSSID">--</span></p>
+        <p>AP IP 주소: <span id="apIpAddress">--</span></p>
+
+    </div>
+
+    </div>
+    </div>
+
+        <!-- 주변 Wi-Fi 탐색기 -->
+        <div class="wifiControl">
+            <div class="wifiScanHeader">
+                <h3>주변 Wi-Fi 탐색기</h3>
+                <button type="button" id="wifiScanButton">탐색</button>
+            </div>
+
+            <p id="wifiScanStatus"></p>
+            <ul id="wifiScanList"></ul>
+        </div>
+
+</section>
+</main>
 </body>
 </html>

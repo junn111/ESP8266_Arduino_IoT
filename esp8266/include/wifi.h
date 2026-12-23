@@ -6,6 +6,10 @@
 #include <EEPROM.h>
 
 bool isWiFiConnected();
+void setAPSettings(String newSSID, String newPassword);
 void setWiFiSettings(String newSSID, String newPassword);
 void wifiInit();
 void wifiUpdate();
+bool startWiFiScan();
+unsigned long getScanWait();
+String getWiFiScanResults();

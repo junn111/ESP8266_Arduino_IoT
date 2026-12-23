@@ -114,3 +114,81 @@ nav {
     font-size: inherit;  /* 글자 크기 상속 */
     cursor: pointer;     /* 마우스 커서 변경 */
 }
+
+
+/* 탐색기 */
+.wifiControl {
+    border-top: 1px solid #f6f6f65c;
+    margin-top: 20px;
+    padding-top: 15px;
+}
+
+.wifiScanHeader {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.wifiScanHeader h3 {
+    margin: 0;
+}
+
+#wifiScanList {
+    list-style: none;
+    padding: 0;
+    max-height: 240px;
+    overflow-y: auto;
+}
+
+#wifiScanList li {
+    background: #f6f6f663;
+    border-radius: 6px;
+    padding: 8px 12px;
+    margin-bottom: 6px;
+}
+
+/* 탐색 버튼 */
+#wifiScanButton {
+    min-width: 90px;
+    min-height: 40px;
+    padding: 8px 18px;
+    font-size: 15px;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+/* 외부 wifi 설정이랑 자체 ap 설정 관련*/
+#staSettings,
+#apSettings {
+    margin-top: 25px;
+}
+
+/* STA/AP 설정 버튼 디자인 */
+#staButton,
+#apButton {
+    flex: 1;
+    min-height: 50px;
+    padding: 14px 20px;
+    font-size: 16px;
+    font-weight: bold;
+    border: none;
+    border-radius: 8px; /* 모서리 둥글게 */
+    background-color: #e0e0e0;
+    color: #333333;
+    cursor: pointer;
+}
+
+/* 선택된 버튼 색상 변경 */
+#staButton.active,
+#apButton.active {
+    background-color: #2563eb;
+    color: white;
+}
+
+/* STA/AP 설정 영역 테두리 및 여백 */
+.wifiSettingsBox {
+    border: 1px solid #cccccc;
+    border-radius: 12px;
+    padding: 20px;
+    background-color: #ffffff;
+}

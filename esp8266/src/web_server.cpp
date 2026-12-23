@@ -10,11 +10,19 @@
 #include <ESPAsyncWebServer.h> // 비동기 웹 서버
 #include <AsyncJson.h> // 비동기 웹 서버의 JSON 요청 본문 수신 및 변환 처리
 
+#include <set>
+
 // 웹 서버 설정
 AsyncWebServer server(80);
 
 // WebSocket 설정
 AsyncWebSocket ws("/ws");
+
+// Wi-Fi 탐색 요청 클라이언트 ID 저장
+std::set<uint32_t> clienid;
+
+// 이전 Wi-Fi 탐색 결과 저장
+String scanResult;
 
 // 메인 웹페이지 제공
 void handleRoot(AsyncWebServerRequest *request) {
@@ -63,6 +71,8 @@ void handleEvents(
     Serial.printf("웹페이지 실시간 데이터 수신 연결됨: 클라이언트 ID %u\n", client->id());
   } else if (type == WS_EVT_DISCONNECT) {
     Serial.printf("웹페이지 실시간 데이터 수신 연결 해제: 클라이언트 ID %u\n", client->id());
+    // 스캔 중일 때, set 자료형 내부에 기록된 Client Id 인 경우에는 set에서 제거
+    clienid.erase(client->id());
   }
 
   // 웹페이지에서 전송한 데이터 처리
@@ -88,9 +98,33 @@ void handleEvents(
         // Arduino로 LED 밝기 제어 명령 전송
         setLedBrightness(brightness);
       }
+
+      // Wi-Fi 탐색 요청 처리
+      if (message == "WIFI_SCAN") {
+
+        // 탐색 요청 및 클라이언트 ID 저장
+        if (startWiFiScan()) {
+          clienid.insert(client->id());
+        } else {
+          JsonDocument doc; // JSON 문서 객체 생성
+          deserializeJson(doc, scanResult); // 이전 탐색 결과 JSON 문자열을 문서 객체로 변환
+
+          // 남은 Wi-Fi 재탐색 대기 시간(초)을 JSON에 추가
+          doc["wait"] = getScanWait();
+
+          // 수정된 JSON 데이터를 문자열로 변환
+          String waitResult;
+          serializeJson(doc, waitResult);
+
+          // 쿨타임 중 이전 탐색 결과 전송
+          client->text(waitResult);
+
+        }
+      }
     }
   }
 }
+
 
 // CSS 파일 제공
 void handleStyle(AsyncWebServerRequest *request) {
@@ -152,6 +186,18 @@ void handleWiFiStatus(AsyncWebServerRequest *request) {
   request->send(200, "application/json; charset=utf-8", json);
 }
 
+// AP 상태 정보 전송
+void handleAPStatus(AsyncWebServerRequest *request) {
+  JsonDocument doc;
+  doc["ssid"] = WiFi.softAPSSID();
+  doc["ip"] = WiFi.softAPIP().toString();
+
+  String json;
+  serializeJson(doc, json);
+
+  request->send(200, "application/json; charset=utf-8", json);
+}
+
 // 웹페이지에서 전송한 SSID 및 비밀번호 수신 및 처리
 void handleWiFiSettings(AsyncWebServerRequest *request, JsonVariant &json) {
 
@@ -173,6 +219,41 @@ void handleWiFiSettings(AsyncWebServerRequest *request, JsonVariant &json) {
   // Wi-Fi 설정 정보가 정상적으로 접수되었음을 HTTP 200 상태 코드와 JSON 형식으로 응답
   request->send(200, "application/json; charset=utf-8",
                 "{\"message\":\"Wi-Fi 설정 정보가 접수되었습니다.\"}");
+                
+}
+
+// 웹페이지에서 전송한 AP 설정 정보 수신 및 처리
+void handleAPSettings(AsyncWebServerRequest *request, JsonVariant &json) {
+
+  JsonObject doc = json.as<JsonObject>();
+
+  String ssid = doc["ssid"].as<String>();
+  String password = doc["password"].as<String>();
+
+  if (ssid.isEmpty() || ssid.length() > 32 ||
+    password.length() < 8 || password.length() > 63) {
+    request->send(400, "application/json; charset=utf-8",
+                  "{\"message\":\"AP 이름 또는 비밀번호 길이가 올바르지 않습니다.\"}");
+    return;
+  }
+
+  // JSON 객체에서 SSID와 비밀번호를 문자열로 추출하여 AP 연결 정보 변경
+  setAPSettings(doc["ssid"].as<String>(),
+                  doc["password"].as<String>());
+
+  // Wi-Fi 설정 정보가 정상적으로 접수되었음을 HTTP 200 상태 코드와 JSON 형식으로 응답
+  request->send(200, "application/json; charset=utf-8",
+                "{\"message\":\"AP 설정 정보가 접수되었습니다.\"}");
+                
+}
+
+// 주변 Wi-Fi 탐색 요청 처리
+void handleWiFiScan(AsyncWebServerRequest *request) {
+
+  startWiFiScan();
+
+  request->send(202, "application/json; charset=utf-8",
+                "{\"message\":\"Wi-Fi 탐색 요청 접수.\"}");
 }
 
 // 웹 서버 초기화
@@ -200,11 +281,21 @@ void webInit() {
   AsyncCallbackJsonWebHandler *wifiHandler =
       new AsyncCallbackJsonWebHandler("/api/wifi", handleWiFiSettings);
 
+  // AP 상태 정보 응답 주소 등록
+  server.on("/ap_status", HTTP_GET, handleAPStatus);
+
   // JSON 요청 처리 객체가 HTTP POST 방식의 요청만 처리하도록 설정
   wifiHandler->setMethod(HTTP_POST);
 
   // 생성한 JSON 요청 처리 객체의 주소를 웹 서버에 등록
   server.addHandler(wifiHandler);
+
+  // AP 설정 요청 처리 객체 생성 및 등록
+  AsyncCallbackJsonWebHandler *apHandler =
+    new AsyncCallbackJsonWebHandler("/api/ap", handleAPSettings);
+
+  apHandler->setMethod(HTTP_POST);
+  server.addHandler(apHandler);
 
   // 등록된 HTTP 및 WebSocket 연결 요청을 처리할 비동기 웹 서버 시작
   server.begin();
@@ -217,4 +308,15 @@ void webUpdate() {
   // 연결이 종료된 WebSocket 클라이언트를 정리하고,
   // 연결된 클라이언트 수가 최대 허용 개수를 초과하면 오래된 연결을 종료
   ws.cleanupClients();
+
+  // clienid에 저장된 ID가 존재하는가? Wi-Fi 탐색이 종료되었는가?
+  if (!clienid.empty() && WiFi.scanComplete() != WIFI_SCAN_RUNNING) {
+    scanResult = getWiFiScanResults();
+
+    for (uint32_t id : clienid) {
+      ws.text(id, scanResult);
+    }
+
+    clienid.clear();
+  }
 }
