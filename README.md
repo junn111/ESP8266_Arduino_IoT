@@ -1646,3 +1646,14 @@ Arduino Uno와 ESP8266 간 직접 UART 통신 문제로 인해 PC 기반 시리�
 <a name="troubleshooting-link"></a>
 
 [상세 트러블슈팅 기록](docs/troubleshooting.md)
+
+<br>
+
+---
+
+## 개발 일지
+
+<a name="development-log-link"></a>
+
+[날짜별 개발 기록](docs/development-log.md)
+
