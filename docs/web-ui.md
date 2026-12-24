@@ -4,6 +4,10 @@ ESP8266에서 제공하는 웹페이지의 화면 구성, CSS 디자인, JavaScr
 
 [README로 돌아가기](../README.md#web-ui-link)
 
+| 대시보드 | 외부 Wi-Fi 설정 | 자체 AP 설정 |
+| --- | --- | --- |
+| ![](<../images/온습도LED값만받기(웹).PNG>) | ![](../images/외부wifi연결확인.PNG) | ![](../images/자체ap수정화면.PNG) |
+
 ---
 
 ## HTML 기반 웹페이지 구성
