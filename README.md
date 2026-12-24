@@ -5,11 +5,11 @@
 Arduino Uno와 DHT22 센서를 이용하여 실내 온도와 습도를 측정하고,
 ESP8266을 통해 웹페이지에서 측정값을 실시간으로 확인하는 IoT 시스템 개발 프로젝트입니다.
 
-웹페이지에서 LED 밝기를 조절하는 기능도 구현할 예정입니다.
+웹페이지에서 LED 밝기를 조절하는 기능도 구현하였다.
 
-사용 언어: C++, HTML, CSS, JavaScript (예정)
+사용 언어: C++, HTML, CSS, JavaScript
 
-진행 기간: 2026.11.09 ~ 진행 중
+진행 기간: 2026.11.09 ~ 2026.12.24
 
 ---
 
@@ -909,8 +909,6 @@ setInterval(updateWiFiStatus, 2000);
 
 ### 8.4. Wi-Fi 자동 재연결 기능
 
-### 8.4. Wi-Fi 자동 재연결 기능
-
 <table>
 <tr>
 <td width="40%" valign="top">
@@ -1198,140 +1196,428 @@ if (isWiFiConnected() && wifiSavePending) {
 - 웹페이지에서 Wi-Fi 연결 상태가 정상적으로 표시되는지 확인
 
 <br>
+<br>
 
 ---
 
-## 10. 웹페이지 통합 및 디자인
+<br>
 
-### 10.1. 대시보드 및 Wi-Fi 설정 페이지 통합
+# 시스템 개선 및 최종 구현
+
+
+## 1. 하드웨어 및 통신 구조 변경
+
+### 1.1. UART 통신 방식 변경
+
+Arduino Uno와 ESP8266 간 직접 UART 통신이 정상적으로 이루어지지 않는 문제가 발생하여 오실로스코프를 이용해 UART 신호를 확인하였다.
+
+ESP8266의 RX 핀을 연결한 상태에서 신호 전압은 약 3V로 유지되었으며, 데이터 전송 시 LOW 신호가 0V 부근까지 하강하지 않고 소폭 감소하는 현상을 확인하였다.
+
+이러한 측정 결과를 바탕으로 ESP8266 RX 핀의 이상 가능성을 추정하였으며, PC 기반 시리얼 중계 방식으로 통신 구조를 변경하였다. 
 
 <br>
 
-### 10.2. 메뉴 버튼을 활용한 탭 전환
+### 1.2. 웹 서버 및 실시간 통신 방식 변경
 
-<br>
+기존 동기식 웹 서버 구조를 개선하여 HTTP 요청과 실시간 데이터 통신을 효율적으로 처리하기 위해 ESPAsyncWebServer 기반의 비동기식 웹 서버로 변경하였다.
 
-### 10.3. HTML과 JavaScript 파일 분리
+또한 기존 SSE 방식은 서버에서 웹페이지로 데이터를 전송하는 단방향 통신 방식이므로, LED 제어 명령을 전송하기 위해 별도의 HTTP 요청이 필요하였다.
 
-<br>
+이를 개선하기 위해 WebSocket 방식으로 전환하여 온습도 데이터 수신과 LED 제어 명령 전송을 하나의 연결에서 양방향으로 처리하도록 구성하였다.
 
-### 10.4. CSS 기반 웹페이지 디자인
-
-
----
-
-## 11. Arduino와 ESP8266 간 UART 통신
-
-### 11.1. Arduino와 ESP8266 간 UART 배선 연결
-
-기존 ESP8266과 PL2303의 배선 구성을 재활용하여 Arduino Uno와 ESP8266 간 UART 통신 회로를 구성하였다.
-
-<table>
-<tr>
-<td width="50%" valign="top">
-
-**기존 배선 변경**
-
-- PL2303과 ESP8266 사이의 TX 및 RX 연결선 제거
-
-- PL2303을 통한 ESP8266의 3.3V 전원 공급 유지
-
-- 기존 리셋 버튼 및 펌웨어 업로드용 배선 유지
-
-- Arduino Uno와 ESP8266의 GND를 연결하여 공통 접지 구성
-
-</td>
-<td width="50%" valign="top">
-
-**Arduino Uno와 ESP8266 간 UART 배선 구성**
-
-| Arduino Uno | ESP8266 | 연결 방식 |
+| 구분 | 변경 전 | 변경 후 |
 | --- | --- | --- |
-| D6 (TX) | RX | 전압 분배 회로를 거쳐 연결 |
-| D7 (RX) | TX | 직접 연결 |
-| GND | GND | 직접 연결 |
+| 웹 서버 | ESP8266WebServer | ESPAsyncWebServer |
+| 요청 처리 방식 | 동기식 | 비동기식 |
+| 실시간 통신 | SSE | WebSocket |
+| 통신 방향 | 단방향 | 양방향 |
 
-</td>
-</tr>
-</table>
+**온습도 데이터 전달 과정**
 
-<br>
-**전압 분배 회로 구성**
-
-Arduino Uno의 5V 출력 신호를 ESP8266의 RX 핀에 직접 전달하지 않도록 저항을 활용한 전압 분배 회로를 구성하였다.
-
-- Arduino Uno D6과 ESP8266 RX 사이에 5kΩ 저항 연결
-
-- ESP8266 RX와 Arduino Uno GND 사이에 10kΩ 저항 연결
-
-- ESP8266 TX의 3.3V 출력 신호는 Arduino Uno D7에 직접 연결
-
-<img src="images/18.PNG" alt="Arduino와 ESP8266 간 UART 통신" width="600">
-
-
-<br>
-
-### 11.2. SoftwareSerial 기반 UART 통신 설정
-
-<table>
-<tr>
-<td width="40%" valign="top">
-
-Arduino Uno의 PC 시리얼 통신과 ESP8266 간 UART 통신을 분리하기 위한 코드이다.
-
-- SoftwareSerial 라이브러리 사용
-
-- Arduino D6을 TX, D7을 RX 핀으로 지정
-
-- mySerial 객체를 생성하여 별도의 시리얼 통신 구성
-
-- 두 시리얼 통신의 통신 속도를 9600bps로 설정
-
-</td>
-<td width="60%" valign="top">
-
-```cpp
-// main.cpp (Arduino)
-
-// 헤더 파일 선언부
-#include <SoftwareSerial.h>
-
-// 전역 변수 선언부
-const int TX_PIN = 6; // 아두이노 TX
-const int RX_PIN = 7; // 아두이노 RX
-SoftwareSerial mySerial(RX_PIN, TX_PIN); // 소프트웨어 시리얼 객체 생성
-
-// setup() 내부
-Serial.begin(9600);
-mySerial.begin(9600);
+```text
+DHT22 → Arduino Uno → PC 시리얼 중계 → ESP8266 → WebSocket → 웹페이지
 ```
 
-</td>
-</tr>
-</table>
+**LED 제어 명령 전달 과정**
+
+```text
+웹페이지 → WebSocket → ESP8266 → PC 시리얼 중계 → Arduino Uno → LED
+```
+
+Arduino Uno에서 LED 밝기 제어를 완료하면 실제 적용된 밝기값을 ESP8266을 통해 웹페이지로 반환한다.
 
 <br>
 
+---
+
+## 2. 최종 하드웨어 및 시리얼 통신 구성
+
+### 2.1. Arduino Uno 배선 구성
+
+Arduino Uno에 DHT22 센서, LED 및 PL2303 USB UART Board를 연결하여 온습도 측정, LED 밝기 제어 및 시리얼 통신 회로를 구성하였다.
+
+| Arduino Uno | 연결 대상 | 연결 방식 |
+| --- | --- | --- |
+| 5V | DHT22 VCC | 직접 연결 |
+| D2 | DHT22 DATA | 직접 연결 |
+| D9 | LED 양극 | 62Ω 저항 2개 직렬 연결 |
+| D6 (TX) | PL2303 RXD | 직접 연결 |
+| D7 (RX) | PL2303 TXD | 직접 연결 |
+| GND | DHT22, LED, PL2303 | 공통 접지 |
+
+- DHT22의 VCC와 DATA 사이에 10kΩ 풀업 저항 연결
+- PL2303의 VCCIO 및 DHT22의 NC 핀은 연결하지 않음
+
+<img src="images/아두이노_배선과_저항_회로.PNG" alt="Arduino Uno 최종 배선도" width="800">
+
+### 2.2. ESP8266 배선 구성
+
+ESP8266과 PL2303을 연결하여 PC와의 시리얼 통신 및 펌웨어 업로드가 가능하도록 구성하였다.
+
+| ESP8266 | PL2303 |
+| --- | --- |
+| VCC | VCCIO (3.3V) |
+| CH_EN | VCCIO (3.3V) |
+| RX | TXD |
+| TX | RXD |
+| GND | GND |
+
+- RST 핀을 활용한 리셋 버튼 구성
+- GPIO0 핀을 활용한 펌웨어 업로드 모드 전환 구성
+
+<img src="images/11.PNG" alt="ESP8266과 PL2303 배선도" width="800">
+
+<br>
+
+### 2.3. 최종 하드웨어 구성
+
+<img src="images/최종하드웨어실제배선.jpg" alt="최종 하드웨어 실물 구성" width="600">
+
+<br>
 
 ---
 
-## 12. 시스템 통합 및 동작 검증
+## 3. 코드 리팩토링 및 프로그램 구조
 
+### 3.1. 기능별 코드 모듈화
 
+기존 main.cpp에 집중되어 있던 ESP8266 코드를 기능별로 분리하여 코드의 가독성 및 유지보수성을 개선하였다.
+
+| 헤더 파일 | 주요 기능 |
+| --- | --- |
+| system.h | 시스템 초기화 및 주요 처리 함수 선언 |
+| device.h | 센서 및 LED 제어 관련 함수 선언 |
+| wifi.h | Wi-Fi 관련 라이브러리 및 함수 선언 |
+
+| 파일명 | 주요 기능 |
+| --- | --- |
+| main.cpp | 시스템 초기화 및 기능별 함수 호출 |
+| uart.cpp | UART 통신 및 수신 데이터 처리 |
+| sensor.cpp | 온습도 데이터 저장 및 관리 |
+| led.cpp | LED 제어 명령 전송 및 밝기값 관리 |
+| web_server.cpp | 웹 서버 및 HTTP API 관리 |
+| websocket.cpp | WebSocket 기반 실시간 데이터 전송 |
+| wifi.cpp | Wi-Fi 연결, AP 설정, 주변 Wi-Fi 탐색 및 EEPROM 관리 |
+
+<br>
+
+### 3.2. 시스템 초기화 및 반복 처리 구조
+
+main.cpp에서는 각 모듈의 초기화 함수와 반복 처리 함수를 호출하도록 구성하였다.
+
+```cpp
+#include "system.h"
+#include "wifi.h"
+
+void setup() {
+  uartInit();
+  wifiInit();
+  webInit();
+}
+
+void loop() {
+  webUpdate();
+  wifiUpdate();
+  uartUpdate();
+}
+```
+
+| 함수 | 주요 기능 |
+| --- | --- |
+| uartInit() | UART 통신 초기화 |
+| wifiInit() | Wi-Fi 및 EEPROM 초기화 |
+| webInit() | 웹 서버 및 LittleFS 초기화 |
+| webUpdate() | WebSocket 연결 및 Wi-Fi 탐색 결과 관리 |
+| wifiUpdate() | Wi-Fi 연결 및 STA/AP 설정 관리 |
+| uartUpdate() | UART 데이터 수신 및 처리 |
+
+<br>
+
+---
+
+## 4. UART 통신 및 데이터 처리
+
+### 4.1. UART 통신 규격
+
+Arduino Uno와 ESP8266 간 전달하는 데이터의 종류를 구분하기 위해 메시지 접두어를 활용하였다.
+
+| 메시지 형식 | 전송 방향 | 기능 |
+| --- | --- | --- |
+| TEMP:값 | Arduino → ESP8266 | 온도 데이터 전달 |
+| HUM:값 | Arduino → ESP8266 | 습도 데이터 전달 |
+| LED:값 | ESP8266 → Arduino | LED 밝기 제어 명령 |
+| LED_OK:값 | Arduino → ESP8266 | 실제 적용된 LED 밝기값 반환 |
+
+- 통신 속도: 9600bps
+- 메시지 구분: 줄바꿈 문자(`\n`)
+- 데이터 형식: 문자열 기반 통신
+
+### 4.2. UART 데이터 수신 및 처리
+
+수신 데이터를 문자 단위로 버퍼에 저장하고, 줄바꿈 문자가 수신되면 메시지의 접두어에 따라 데이터를 분류하여 처리하도록 구현하였다.
+
+- 온습도 데이터 수신 및 저장
+- LED 밝기 제어 명령 수신 및 PWM 적용
+- 실제 적용된 LED 밝기값 반환
+- 수신 버퍼의 길이 제한 및 초과 데이터 처리
+
+<a name="uart-protocol-link"></a>
+
+[UART 통신 규격 및 상세 코드 설명](docs/uart-protocol.md)
+
+<br>
+
+---
+
+## 5. 비동기 웹 서버 및 네트워크 통신 구현
+
+### 5.1. 비동기 웹 서버 구성
+
+ESPAsyncWebServer 및 ESPAsyncTCP 라이브러리를 활용하여 비동기식 웹 서버를 구성하였다.
+
+<img src="images/ESPAsyncWebServer.PNG" alt="ESPAsyncWebServer 라이브러리" width="700">
+
+- LittleFS 기반 HTML, CSS 및 JavaScript 파일 제공
+- HTTP 요청에 따른 데이터 조회 및 Wi-Fi 설정 처리
+- WebSocket 기반 실시간 양방향 통신
+
+<br>
+
+### 5.2. HTTP API 구성
+
+| 요청 방식 | 경로 | 주요 기능 |
+| --- | --- | --- |
+| GET | `/` | 메인 웹페이지 제공 |
+| GET | `/temperature` | 초기 온습도 및 LED 데이터 조회 |
+| GET | `/wifi_status` | 외부 Wi-Fi 연결 상태 조회 |
+| POST | `/api/wifi` | 외부 Wi-Fi 연결 설정 |
+| GET | `/ap_status` | 자체 AP 정보 조회 |
+| POST | `/api/ap` | 자체 AP 설정 변경 |
+
+<br>
+
+### 5.3. WebSocket 기반 실시간 양방향 통신
+
+웹페이지와 ESP8266 사이에 WebSocket 연결을 생성하여 온습도 데이터 전송, LED 제어 및 주변 Wi-Fi 탐색 요청을 처리하도록 구현하였다.
+
+| 메시지 유형 | 전송 방향 | 기능 |
+| --- | --- | --- |
+| 온습도 및 LED JSON 데이터 | ESP8266 → 웹페이지 | 실시간 상태 갱신 |
+| LED:값 | 웹페이지 → ESP8266 | LED 밝기 제어 |
+| WIFI_SCAN | 웹페이지 → ESP8266 | 주변 Wi-Fi 탐색 요청 |
+| Wi-Fi 탐색 결과 JSON | ESP8266 → 웹페이지 | 탐색 결과 표시 |
+
+온습도 및 LED 데이터는 다음과 같은 JSON 형식으로 전송한다.
+
+```json
+{
+  "temperature": 19.1,
+  "humidity": 33.2,
+  "ledValue": 207
+}
+```
+
+<br>
+
+### 5.4. 주변 Wi-Fi 탐색 기능
+
+ESP8266의 비동기 Wi-Fi 탐색 기능을 활용하여 주변 Wi-Fi의 이름과 신호 세기를 확인하도록 구현하였다.
+
+- 비동기 탐색을 통한 다른 기능의 실행 유지
+- 탐색 중 중복 실행 방지
+- 클라이언트 ID 기반 탐색 결과 개별 전송
+- 연결 종료 시 클라이언트 ID 제거
+- 탐색 완료 후 30초 동안 재탐색 제한
+- 이전 탐색 결과 재사용 및 남은 대기 시간 안내
+
+<br>
+
+### 5.5. STA/AP 설정 및 EEPROM 정보 관리
+
+ESP8266의 AP 및 STA 동시 동작 모드를 활용하여 외부 Wi-Fi 연결과 자체 AP 설정 기능을 구현하였다.
+
+- 외부 Wi-Fi SSID 및 비밀번호 설정
+- 외부 Wi-Fi 자동 재연결
+- 자체 AP 이름 및 비밀번호 변경
+- AP 설정 정보 적용 및 저장
+- 재부팅 시 저장된 연결 정보 복원
+
+STA 및 AP 설정 정보가 서로 덮어쓰이지 않도록 EEPROM 저장 주소를 분리하였다.
+
+| 저장 정보 | STA 주소 | AP 주소 |
+| --- | --- | --- |
+| SSID 길이 | 0 | 97 |
+| SSID | 1~32 | 98~129 |
+| 비밀번호 길이 | 33 | 130 |
+| 비밀번호 | 34~96 | 131~193 |
+
+<a name="api-link"></a>
+
+[HTTP API, WebSocket 및 Wi-Fi 관련 상세 코드 설명](docs/api.md)
+
+<br>
+
+---
+
+## 6. 웹페이지 통합 및 디자인
+
+### 6.1. 웹페이지 파일 구성
+
+웹페이지를 HTML, CSS 및 JavaScript 파일로 분리하여 관리하도록 구성하였다.
+
+| 파일명 | 주요 기능 |
+| --- | --- |
+| index.html | 웹페이지 구조 및 사용자 입력 요소 구성 |
+| style.css | 화면 배치 및 디자인 |
+| script.js | 사용자 이벤트 및 서버 통신 처리 |
+
+### 6.2. 대시보드 구성
+
+- 실시간 온도 및 습도 표시
+- 실제 적용된 LED 밝기값 표시
+- 슬라이더를 활용한 LED 밝기 조절
+- 숫자 입력 및 증감 버튼을 활용한 밝기값 설정
+- WebSocket을 활용한 LED 제어 명령 전송
+
+### 6.3. Wi-Fi 설정 화면 구성
+
+- 외부 Wi-Fi 설정과 자체 AP 설정 화면 분리
+- 메뉴 버튼을 활용한 설정 화면 전환
+- 선택된 버튼의 활성화 색상 변경
+- 주변 Wi-Fi 탐색 결과 및 신호 세기 표시
+- IP 주소 접기 및 펼치기 기능
+
+<br>
+
+---
+
+## 7. 시스템 통합 및 동작 검증
+
+### 7.1. PC 기반 시리얼 중계 통신 검증
+
+Arduino Uno와 ESP8266을 PC에 연결하고 시리얼 중계 프로그램을 활용하여 양방향 데이터 통신을 구성하였다.
+
+- 각 장치의 COM 포트 지정
+- 통신 속도 9600bps 설정
+- 온습도 데이터 및 LED 제어 명령 전달 확인
+
+<img src="images/온습도LED값만받기(중계기).PNG" alt="시리얼 중계 통신 검증" width="800">
+
+<br>
+
+### 7.2. 온습도 실시간 모니터링 검증
+
+DHT22에서 측정한 온습도 데이터가 Arduino Uno와 ESP8266을 거쳐 웹페이지에 실시간으로 표시되는 것을 확인하였다.
+
+<img src="images/온습도값만받기(웹).PNG" alt="온습도 모니터링 검증" width="800">
+
+<br>
+
+### 7.3. LED 밝기 제어 검증
+
+웹페이지에서 LED 밝기값을 설정하고, 실제 LED 밝기 변화 및 적용된 밝기값의 화면 표시를 확인하였다.
+
+<img src="images/온습도LED값만받기(웹).PNG" alt="LED 밝기 제어 화면" width="800">
+
+| LED 설정값 31 | LED 설정값 207 |
+| --- | --- |
+| <img src="images/LED31값.jpg" width="250"> | <img src="images/LED207값.jpg" width="250"> |
+
+<br>
+
+### 7.4. WebSocket 통신 검증
+
+브라우저 개발자 도구를 활용하여 WebSocket 기반 온습도 데이터 수신 및 LED 제어 명령 전송을 확인하였다.
+
+<img src="images/웹소켓 검증.PNG" alt="WebSocket 양방향 통신 검증" width="800">
+
+<br>
+
+### 7.5. 외부 Wi-Fi 연결 검증
+
+외부 Wi-Fi 연결 및 연결 상태 표시 기능의 동작을 확인하였다.
+
+<img src="images/외부wifi연결확인.PNG" alt="외부 Wi-Fi 연결 확인" width="800">
+
+<br>
+
+### 7.6. 주변 Wi-Fi 탐색 검증
+
+주변 Wi-Fi 탐색 요청 후 탐색된 SSID와 신호 세기가 웹페이지에 표시되는 것을 확인하였다.
+
+<img src="images/wifi부분_전체_웹.PNG" alt="주변 Wi-Fi 탐색 결과" width="800">
+
+<br>
+
+### 7.7. 자체 AP 설정 검증
+
+웹페이지를 통해 ESP8266의 자체 AP 설정 정보를 변경하고, 변경된 AP 이름이 정상적으로 표시되는 것을 확인하였다.
+
+<img src="images/자체ap수정웹화면.PNG" alt="자체 AP 설정 검증" width="800">
+
+<br>
 
 ---
 
 ## 프로젝트 디렉터리 및 빌드
 
-이 저장소는 두 개의 독립적인 PlatformIO 프로젝트를 포함합니다.
+이 저장소는 두 개의 독립적인 PlatformIO 프로젝트를 포함한다.
 
-- `arduino/`: 기존 Arduino Uno 소스, DHT22 센서, LED PWM 코드
-- `esp8266/`: ESP-01S용 PlatformIO 기본 프로젝트 (웹 서버 및 UART 기능 미구현)
-- `docs/troubleshooting.md`: 기존 문제 해결 기록
-- `images/`: 기존 README와 문서에 사용된 이미지
+- `arduino/`: Arduino Uno 기반 센서 측정, LED 제어 및 UART 통신
+- `esp8266/`: ESP8266 기반 웹 서버, WebSocket, Wi-Fi 및 UART 통신
+- `docs/`: 시스템 구조, 통신 규격 및 상세 개발 문서
+- `images/`: 배선도, 실물 사진 및 동작 검증 이미지
 
-VSCode에서 `arduino/` 또는 `esp8266/` 폴더를 각각 열어 빌드·업로드합니다.
-또는 터미널에서 `pio run -d arduino`, `pio run -d esp8266` 명령을 사용합니다.
+### 프로그램 빌드
 
-> 현재 Arduino 소스는 DHT22를 사용하며, 과제 명세서의 UART 프로토콜은 아직 구현되지 않았습니다.
-> ESP8266의 보드 설정(`esp01_1m`)은 실제 ESP-01S 모듈 사양을 확인하세요.
+```powershell
+pio run -d arduino
+pio run -d esp8266
+```
+
+### 펌웨어 업로드
+
+```powershell
+pio run -d arduino -t upload
+pio run -d esp8266 -t upload
+```
+
+### LittleFS 웹페이지 업로드
+
+```powershell
+pio run -d esp8266 -t uploadfs
+```
+
+펌웨어 업로드 전 실제 COM 포트를 확인하고 해당 포트를 사용 중인 시리얼 중계 프로그램을 종료한다.
+
+<br>
+
+---
+
+## 프로젝트 결과 및 한계점
+
+Arduino Uno와 ESP8266을 활용한 IoT 온습도 모니터링 시스템을 구현하고, 실시간 온습도 모니터링, LED 밝기 제어, 주변 Wi-Fi 탐색 및 STA/AP 설정 기능의 동작을 검증하였다.
+
+Arduino Uno와 ESP8266 간 직접 UART 통신 문제로 인해 PC 기반 시리얼 중계 방식을 적용하였으며, 이로 인해 PC 없이 독립적으로 동작하기 어렵다는 한계가 있다.
+
+최종적으로 주요 기능의 통합 및 동작 검증을 완료하며 프로젝트를 마무리하였다.
