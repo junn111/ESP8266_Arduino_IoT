@@ -4,10 +4,12 @@
 
 Arduino Uno와 DHT22 센서를 이용하여 실내 온도와 습도를 측정하고, ESP8266을 통해 웹페이지에서 측정값을 실시간으로 확인하는 IoT 시스템 개발 프로젝트입니다.
 
-웹페이지에서 LED 밝기를 조절하는 기능도 개발하고 있습니다.
+웹페이지에서 LED 밝기를 조절하고 ESP8266의 외부 Wi-Fi 연결 및 자체 AP 설정을 관리하는 기능도 구현하였습니다.
 
-- 사용 언어: C++, HTML, JavaScript / CSS(예정)
-- 진행 기간: 2026.11.09 ~ 진행 중
+- 사용 언어: C++, HTML, CSS, JavaScript
+- 진행 기간: 2026.11.09 ~ 2026.12.24
+
+[README로 돌아가기](../README.md#troubleshooting-link)
 
 ---
 
@@ -36,11 +38,11 @@ Arduino Uno와 DHT22 센서를 이용하여 실내 온도와 습도를 측정하
 - 풀업 저항을 VCC와 DATA 사이에 연결하는 방식으로 배선 구조에 대한 이해 수정.
 - 데이터 신호선의 논리 상태를 안정적으로 유지하기 위한 연결 원리 확인.
 
-<img src="images/a1.PNG" alt="DHT22 센서의 풀업 저항 연결 위치 및 배선 구조" width="400">
+<img src="../images/a1.PNG" alt="DHT22 센서의 풀업 저항 연결 위치 및 배선 구조" width="400">
 
 **검증**
 - DHT22의 풀업 저항 연결 위치와 배선 원리를 확인함.
-- 실제 회로에서 외부 풀업 저항을 추가한 동작 검증은 수행하지 않음.
+- 해당 학습 단계에서는 실제 회로에서 외부 풀업 저항을 추가한 동작 검증은 수행하지 않음.
 
 **배운 점**
 - 풀업 저항은 전원과 데이터 신호선 사이에 연결하여 신호의 기본 상태를 HIGH로 유지함.
@@ -151,6 +153,107 @@ if (Serial.available() > 0) {
 
 ## ESP8266 챕터 트러블슈팅
 
+### 1. Arduino Uno와 ESP8266 간 직접 UART 통신 오류
+
+**현상**
+- Arduino Uno와 ESP8266 간 직접 UART 통신 회로를 구성하였으나 데이터 통신이 정상적으로 이루어지지 않는 문제가 발생함.
+
+**환경**
+- Arduino Uno
+- ESP8266 ESP-01S
+- PL2303 USB UART Board
+- 전압 분배 회로
+- 오실로스코프
+- VS Code 및 PlatformIO
+
+**원인 가설**
+- UART 신호 측정 결과를 바탕으로 ESP8266 RX 핀의 이상 가능성을 추정함.
+
+**분석 과정**
+- Arduino Uno와 ESP8266 간 TX/RX 배선 및 공통 접지 구성 확인.
+- Arduino Uno의 5V 출력 신호를 ESP8266의 RX 핀에 전달하기 위한 전압 분배 회로 구성 확인.
+- 오실로스코프를 활용하여 UART 데이터 전송 시 신호 전압의 변화 확인.
+- ESP8266의 RX 핀을 연결한 상태에서 신호 전압이 약 3V로 유지되는 것을 확인함.
+- 데이터 전송 시 LOW 신호가 0V 부근까지 하강해야 하지만 전압이 소폭 감소하는 현상만 발생함.
+- 이러한 측정 결과를 바탕으로 ESP8266 RX 핀의 이상 가능성을 추정하였으나 실제 고장 여부는 확정하지 못함.
+
+**기존 UART 통신 회로**
+
+<img src="../images/18.PNG" alt="Arduino Uno와 ESP8266 간 직접 UART 통신 회로" width="800">
+
+**수정**
+- ESP8266 RX 핀의 이상 가능성을 고려하여 Arduino Uno와 ESP8266 간 직접 UART 통신 방식을 변경함.
+- 각 장치의 시리얼 통신을 PC에 연결하는 구조로 변경함.
+- PC 기반 시리얼 중계 프로그램을 활용하여 Arduino Uno와 ESP8266 간 양방향 데이터 통신을 구성함.
+- 직접 TX/RX 연결 대신 PC를 경유하여 온습도 데이터 및 LED 제어 명령을 전달하도록 구성함.
+
+**변경 전 통신 구조**
+
+```text
+Arduino Uno ↔ ESP8266
+```
+
+**변경 후 통신 구조**
+
+```text
+Arduino Uno ↔ PC 시리얼 중계 ↔ ESP8266
+```
+
+**검증**
+- Arduino Uno에서 전송한 온습도 데이터가 PC 시리얼 중계를 통해 ESP8266에 정상적으로 전달되는 것을 확인함.
+- ESP8266에서 전송한 LED 제어 명령이 Arduino Uno에 전달되고 실제 LED 밝기가 변경되는 것을 확인함.
+- Arduino Uno에서 반환한 LED 밝기값이 ESP8266을 통해 웹페이지에 정상적으로 표시되는 것을 확인함.
+
+**배운 점**
+- UART 통신 오류 발생 시 소프트웨어뿐 아니라 실제 회로의 신호 전압 및 파형도 확인해야 함.
+- 오실로스코프를 활용하여 디지털 통신 신호의 HIGH 및 LOW 상태를 확인하는 방법을 학습함.
+- 신호 측정 결과를 활용하여 하드웨어 이상 가능성을 추정할 수 있음을 이해함.
+- 직접 통신이 어려운 경우 시리얼 중계를 활용한 대체 통신 구조를 구성할 수 있음을 학습함.
+
+---
+
+### 2. 동기식 웹 서버 및 SSE 기반 통신 구조의 개선
+
+**현상**
+- 기존 SSE 기반 통신 구조에서는 ESP8266에서 웹페이지로 데이터를 실시간 전송할 수 있으나, 웹페이지에서 LED 제어 명령을 전송하려면 별도의 HTTP 요청이 필요함.
+- 온습도 데이터 전송과 LED 제어 명령 처리가 서로 다른 통신 방식으로 구성되어 있었음.
+
+**환경**
+- ESP8266 ESP-01S
+- ESP8266WebServer
+- Server-Sent Events(SSE)
+- HTML 및 JavaScript
+
+**원인 가설**
+- SSE가 서버에서 클라이언트로 데이터를 전달하는 단방향 통신 방식이기 때문에 별도의 제어 요청 처리가 필요한 것으로 판단함.
+
+**분석 과정**
+- 기존 동기식 웹 서버의 HTTP 요청 처리 구조 검토.
+- SSE 기반 실시간 데이터 전송과 HTTP 기반 LED 제어 명령의 전달 구조 확인.
+- 비동기식 웹 서버 및 WebSocket 기반 양방향 통신 방식 검토.
+
+**수정**
+- ESP8266WebServer 기반 동기식 웹 서버를 ESPAsyncWebServer 기반 비동기식 웹 서버로 변경함.
+- SSE로 처리하던 실시간 데이터 전송을 WebSocket 방식으로 변경함.
+- 웹페이지의 LED 제어 명령도 WebSocket을 통해 전송하도록 수정함.
+- 주변 Wi-Fi 탐색 요청 및 탐색 결과 전송에도 WebSocket을 활용하도록 구성함.
+
+| 구분 | 변경 전 | 변경 후 |
+| --- | --- | --- |
+| 웹 서버 | ESP8266WebServer | ESPAsyncWebServer |
+| 요청 처리 방식 | 동기식 | 비동기식 |
+| 실시간 통신 | SSE | WebSocket |
+| 실시간 통신 방향 | 단방향 | 양방향 |
+
+**검증**
+- WebSocket 연결을 통한 온습도 및 LED 밝기 데이터 수신 확인.
+- 웹페이지에서 WebSocket으로 전송한 LED 제어 명령의 정상적인 처리 확인.
+- 브라우저 개발자 도구를 활용하여 WebSocket 송수신 메시지 확인.
+
+**배운 점**
+- SSE와 WebSocket의 통신 구조 및 통신 방향의 차이를 이해함.
+- 양방향 데이터 통신이 필요한 시스템에서는 WebSocket을 활용할 수 있음을 학습함.
+- 시스템의 기능과 통신 요구사항에 따라 적합한 웹 서버 및 데이터 전송 방식을 선택해야 함을 이해함.
 
 ---
 
@@ -163,7 +266,7 @@ if (Serial.available() > 0) {
 - 예를 들어 `300`을 입력하고 설정 버튼을 누르면 숫자 입력칸은 `255`로 변경되지만, LED 밝기 표시값에는 `300`이 그대로 표시됨.
 - 설정 버튼을 두 번 눌러야 LED 밝기 표시값이 정상 범위로 변경되는 현상 확인.
 
-<img src="images/a2.PNG" alt="LED 밝기 입력값 300이 255로 보정되었지만 현재 LED 밝기 표시값은 300으로 유지되는 현상" width="400">
+<img src="../images/a2.PNG" alt="LED 밝기 입력값 300이 255로 보정되었지만 현재 LED 밝기 표시값은 300으로 유지되는 현상" width="400">
 
 **환경**
 - ESP8266(ESP-01S) 기반 IoT 온습도 모니터링 웹페이지
@@ -277,7 +380,7 @@ ledButton.addEventListener('click', function() { // LED 밝기 설정 버튼 클
 - `300` 입력 시 첫 번째 클릭에서 LED 밝기 표시값이 `300`으로 유지됨.
 - 두 번째 클릭에서 표시값이 `255`로 변경됨.
 
-수정 후 확인할 항목:
+당시 수정 후 확인할 항목:
 
 | 입력값 | 기대 표시값 | 기대 전송값 |
 |---|---|---|
@@ -291,8 +394,104 @@ ledButton.addEventListener('click', function() { // LED 밝기 설정 버튼 클
 - 브라우저 개발자 도구를 통해 ESP8266으로 전송하는 요청값 확인 필요.
 - 실제 LED 밝기 변경 동작은 하드웨어 연결 후 별도 검증 필요.
 
+이후 최종 구현에서는 WebSocket을 통해 LED 제어 명령을 전송하고, Arduino Uno에서 반환한 실제 적용 밝기값을 웹페이지에 표시하는 방식으로 변경함.
+
 **배운 점**
 - JavaScript는 코드 작성 순서에 따라 실행되므로 동일한 조건문이라도 배치 위치에 따라 결과가 달라질 수 있음을 이해함.
 - HTML의 `min`, `max` 속성만으로 JavaScript에서 사용하는 입력값이 자동 보정되는 것은 아님을 학습함.
 - 사용자 입력값은 화면 표시 및 서버 전송 전에 검사하고 보정해야 함을 이해함.
 - 숫자 입력칸, 슬라이더, 화면 표시 요소가 동일한 보정값을 사용하도록 처리 순서를 구성하는 것이 중요함을 학습함.
+
+---
+
+### 2. STA/AP 설정 화면 전환 및 버튼 활성화 상태 변경 오류
+
+**현상**
+- 외부 Wi-Fi 설정 및 자체 AP 설정 버튼을 구현하는 과정에서 화면 전환이 정상적으로 이루어지지 않는 문제가 발생함.
+- STA/AP 설정 버튼을 클릭해도 활성화된 버튼의 색상이 변경되지 않는 현상 발생.
+- 자체 AP 설정 화면에서도 주변 Wi-Fi 탐색 영역이 표시되는 현상 발생.
+
+**환경**
+- ESP8266 기반 IoT 온습도 모니터링 웹페이지
+- HTML, CSS 및 JavaScript
+- STA/AP 설정 화면 전환 버튼
+
+**원인 가설**
+- HTML 요소의 배치 구조 및 JavaScript에서 참조하는 요소의 ID가 일치하지 않아 화면 전환과 버튼 활성화 상태 변경에 문제가 발생하는 것으로 판단함.
+
+**분석 과정**
+- STA 설정 영역과 AP 설정 영역의 div 태그 배치 구조 확인.
+- STA 설정 영역 내부에 AP 설정 영역이 포함되어 있는 구조 확인.
+- STA 설정 영역을 숨기면 내부에 배치된 AP 설정 영역도 함께 숨겨질 수 있음을 확인함.
+- JavaScript의 `hidden` 속성을 활용한 화면 전환 방식 확인.
+- JavaScript에서 `wifiScanArea` ID를 참조하고 있으나 HTML의 주변 Wi-Fi 탐색 영역에는 해당 ID가 지정되어 있지 않음을 확인함.
+- 존재하지 않는 HTML 요소의 `hidden` 속성에 접근하면 오류가 발생하여 이후 코드 실행이 중단될 수 있음을 확인함.
+- HTML 문서의 div 태그 구조를 확인하는 과정에서 불필요한 닫는 태그도 발견함.
+
+**수정**
+- STA 설정 영역과 AP 설정 영역을 독립적으로 배치함.
+- `classList.add()`와 `classList.remove()`를 활용하여 선택된 버튼의 활성화 상태를 변경하도록 구성함.
+- 버튼 활성화 상태 변경 코드를 화면 전환 처리 이전에 배치함.
+- 주변 Wi-Fi 탐색 영역에 JavaScript에서 사용하는 ID를 지정함.
+- 불필요한 div 닫는 태그를 제거함.
+
+기존 HTML 코드:
+
+```html
+<div class="wifiControl">
+```
+
+수정 HTML 코드:
+
+```html
+<div class="wifiControl" id="wifiScanArea">
+```
+
+STA/AP 화면 전환 코드:
+
+```javascript
+// STA/AP 설정 화면 전환
+const staButton = document.getElementById('staButton');
+const apButton = document.getElementById('apButton');
+
+// 외부 WiFi 설정 버튼
+staButton.addEventListener('click', function() { // 대시보드 버튼 클릭 시 실행되는 이벤트 리스너
+
+    staButton.classList.add('active');
+    apButton.classList.remove('active');
+
+    document.getElementById('staSettings').hidden = false; // 
+    document.getElementById('apSettings').hidden = true; // 
+    document.getElementById('wifiScanArea').hidden = false; // 
+
+});
+
+// 자체  AP 설정 버튼
+apButton.addEventListener('click', function() { // 대시보드 버튼 클릭 시 실행되는 이벤트 리스너
+
+    apButton.classList.add('active');
+    staButton.classList.remove('active');
+
+    document.getElementById('staSettings').hidden = true; // 
+    document.getElementById('apSettings').hidden = false; // 
+    document.getElementById('wifiScanArea').hidden = true; // 
+
+});
+```
+
+**검증**
+- 외부 Wi-Fi 설정 및 자체 AP 설정 버튼 클릭 시 설정 화면이 전환되는 것을 확인함.
+- 선택된 버튼의 활성화 색상이 정상적으로 변경되는 것을 확인함.
+- 주변 Wi-Fi 탐색 영역의 ID와 JavaScript에서 참조하는 ID가 일치하도록 수정함.
+
+**배운 점**
+- HTML의 부모 요소와 자식 요소 관계에 따라 화면 표시 여부가 달라질 수 있음을 이해함.
+- JavaScript에서 HTML 요소를 참조할 때 ID가 정확하게 일치해야 함을 학습함.
+- 이벤트 처리 과정에서 발생한 오류가 이후 코드 실행에 영향을 줄 수 있음을 이해함.
+- HTML 태그의 시작과 종료 구조를 정확하게 관리해야 함을 학습함.
+
+<br>
+
+---
+
+[README로 돌아가기](../README.md#troubleshooting-link)

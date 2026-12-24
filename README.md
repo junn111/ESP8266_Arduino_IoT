@@ -1293,6 +1293,10 @@ ESP8266과 PL2303을 연결하여 PC와의 시리얼 통신 및 펌웨어 업로
 
 <img src="images/최종하드웨어실제배선.jpg" alt="최종 하드웨어 실물 구성" width="600">
 
+<a name="hardware-link"></a>
+
+[상세 하드웨어 및 핀 구성](docs/hardware.md)
+
 <br>
 
 ---
@@ -1352,6 +1356,10 @@ void loop() {
 | uartUpdate() | UART 데이터 수신 및 처리 |
 
 <br>
+
+<a name="architecture-link"></a>
+
+[상세 시스템 구조 및 데이터 전달 과정](docs/architecture.md)
 
 ---
 
@@ -1507,6 +1515,11 @@ STA 및 AP 설정 정보가 서로 덮어쓰이지 않도록 EEPROM 저장 주�
 - 주변 Wi-Fi 탐색 결과 및 신호 세기 표시
 - IP 주소 접기 및 펼치기 기능
 
+<a name="web-ui-link"></a>
+
+[웹페이지 구성 및 상세 코드 설명](docs/web-ui.md)
+
+
 <br>
 
 ---
@@ -1621,3 +1634,15 @@ Arduino Uno와 ESP8266을 활용한 IoT 온습도 모니터링 시스템을 구�
 Arduino Uno와 ESP8266 간 직접 UART 통신 문제로 인해 PC 기반 시리얼 중계 방식을 적용하였으며, 이로 인해 PC 없이 독립적으로 동작하기 어렵다는 한계가 있다.
 
 최종적으로 주요 기능의 통합 및 동작 검증을 완료하며 프로젝트를 마무리하였다.
+
+<br>
+
+---
+
+## 트러블슈팅
+
+프로젝트 개발 과정에서 발생한 문제와 원인 분석 및 해결 과정을 별도의 문서로 정리하였다.
+
+<a name="troubleshooting-link"></a>
+
+[상세 트러블슈팅 기록](docs/troubleshooting.md)
